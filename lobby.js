@@ -1,0 +1,110 @@
+let inLobby=true;
+const spawnPoint={x:player.x,y:player.y};
+player.x=player.y=0;
+const hint=document.querySelector('.hint');
+const combatHint=hint.textContent;
+hint.textContent='WASD bewegen · Klick für Mausblick · F benutzen · 1–6 Waffen · V Skin · Esc Waffenmenü';
+const useButton=document.querySelector('[data-key="Fire"]');
+useButton.textContent='Aktion';
+const lobby=new THREE.Scene();
+lobby.background=new THREE.Color(0x142131);
+lobby.add(new THREE.HemisphereLight(0xd8f4ff,0x99a4c8,1.65),sun.clone());
+const cyan=0x64ffe4, amber=0xffac4c;
+function block(x,h,z,w,t,d,color,lit=false,map=null){
+  const mat=lit?new THREE.MeshBasicMaterial({color}):new THREE.MeshPhongMaterial({color,map});
+  const obj=new THREE.Mesh(cube,mat);
+  obj.position.set(x,h,z);
+  obj.scale.set(w,t,d);
+  lobby.add(obj);
+  return obj;
+}
+function sign(label,x,h,z,angle,width,height,color){
+  const c=document.createElement('canvas');
+  c.width=768;c.height=Math.round(768*height/width);
+  const ink=c.getContext('2d');
+  ink.fillStyle='#101c27';ink.fillRect(0,0,c.width,c.height);
+  ink.fillStyle=color;ink.textAlign='center';ink.textBaseline='middle';
+  ink.font='900 '+Math.floor(c.height*.68)+'px Segoe UI, sans-serif';
+  ink.fillText(label,384,c.height*.47,720);
+  const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
+  const plane=new THREE.Mesh(new THREE.PlaneGeometry(width,height),new THREE.MeshBasicMaterial({map}));
+  plane.position.set(x,h,z);plane.rotation.y=angle;lobby.add(plane);
+}
+const deck=asphalt.clone();deck.repeat.set(4,3);
+block(165,-2,0,510,4,360,0x535f72,false,deck);
+block(165,154,0,510,8,360,0x273444);
+for(const x of [-92,422])block(x,75,0,5,150,360,0x3f5063,false,brushed);
+for(const s of [-1,1]){
+  block(165,75,s*182,510,150,5,0x344355,false,brushed);
+  block(165,6,s*178,510,3,2,cyan,true);
+  block(165,.2,s*52,508,.4,2,amber,true);
+  block(165,144,s*83,506,3,6,0xb9f9ff,true);
+  for(let x=-80;x<=420;x+=125){
+    block(x,74,s*174,9,148,12,0x1b2430);
+    block(x,145,0,10,10,360,0x1c2635);
+  }
+  block(412,49,s*55,10,98,6,amber,true);
+  for(let i=0;i<6;i++)block(418,45,s*(76+17*i),3,89,7,0x203141);
+}
+block(416,48,0,6,96,104,0x121c27);
+for(let i=0;i<10;i++)block(412,5+9*i,0,2,7,100,0x394c5a,false,brushed);
+block(412,98,0,10,5,116,amber,true);
+sign('ZOMBIE SIEGE',408,123,0,-Math.PI/2,226,37,'#ffb45e');
+sign('SPIEL STARTEN',408,53,0,-Math.PI/2,102,22,'#ffbc64');
+sign('WAFFENKAMMER',-87,80,0,Math.PI/2,214,32,'#61ffe3');
+for(let x=48;x<400;x+=70)for(const s of [-1,1])
+  block(x,.35,s*10,26,.4,4,amber,true).rotation.y=s*.5;
+
+const stations=cards.map((card,i)=>{
+  const s=i<3?-1:1,x=105+125*(i%3),angle=s<0?0:Math.PI;
+  block(x,58,s*175,109,110,6,0x111d2b);
+  block(x,16,s*167,104,32,22,0x344350,false,brushed);
+  const strip=block(x,33,s*163,104,2,12,cyan,true);
+  sign((i+1)+'  '+player.weapons[i].name.toUpperCase(),x,99,s*170,angle,106,18,'#c4fffa');
+  const mount=new THREE.Group();
+  mount.add(card.model.clone());
+  mount.scale.setScalar(74);mount.rotation.y=angle;
+  mount.position.set(x,62,s*161);lobby.add(mount);
+  return {x,z:s*160,strip};
+});
+function nearby(){
+  if(player.x>325 && Math.abs(player.y)<62) return 'gate';
+  return stations.findIndex(p=>Math.hypot(p.x-player.x,p.z-player.y)<78);
+}
+function interact(){
+  if(!playing || !inLobby) return;
+  const target=nearby();
+  if(target==='gate'){
+    inLobby=false;
+    Object.assign(player,spawnPoint,{height:52,stance:52,slide:0,slideCooldown:0,lean:0,lift:0,verticalSpeed:0,stamina:100,zoom:0,dirX:1,dirY:0});
+    yaw=pitch=0;
+    for(const k in keys)keys[k]=false;
+    useButton.textContent='Fire';
+    hint.textContent=combatHint;
+    spawnPatrol();
+  }else if(target>=0) switchWeapon(target);
+}
+window.addEventListener('keydown',e=>{
+  if(e.code==='KeyF' && !e.repeat) interact();
+});
+function renderLobby(){
+  view.position.set(player.x,player.height,player.y);
+  view.rotation.set(pitch,-yaw-Math.PI/2,0,'YXZ');
+  view.fov=74;view.updateProjectionMatrix();
+  stations.forEach((p,i)=>p.strip.material.color.setHex(i===player.currentWeapon?amber:cyan));
+  renderer.render(lobby,view);
+  ctx.drawImage(renderer.domElement,0,0);
+  const target=nearby();
+  const action=touchMode?'Aktion':'F';
+  const text=target==='gate'?action+'  ·  Spiel starten':target>=0?
+    action+'  ·  '+player.weapons[target].name+' ausrüsten':'Zum orangefarbenen Tor laufen';
+  ctx.save();
+  ctx.fillStyle='#08111ee6';ctx.fillRect(317,516,466,63);
+  ctx.textAlign='center';ctx.font='bold 21px Segoe UI';ctx.fillStyle='#ffbc64';ctx.fillText(text,550,543);
+  ctx.font='16px Segoe UI';ctx.fillStyle='white';
+  ctx.fillText('Ausgerüstet   /   '+player.weapons[player.currentWeapon].name+'   ·   '+finishes[finishIndex].name,550,566);
+  ctx.fillRect(548,308,4,4);ctx.restore();
+  stats.textContent='Lobby  /  Waffen links und rechts';
+}
+playing=true;
+requestAnimationFrame(loop);

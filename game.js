@@ -385,6 +385,7 @@ function reload() {
 }
 
 function fire() {
+  if(inLobby) return;
   if (gameOver) return;
   const w = player.weapons[player.currentWeapon];
   if (player.reloadTime > 0 || player.fireCooldown > 0) return;
@@ -477,6 +478,7 @@ document.querySelectorAll(".mob-btn").forEach((btn) => {
 
   const press = (e) => {
     e.preventDefault();
+    if(inLobby && tKey==='Fire'){interact();return;}
     if (tKey === 'N' && gameOver) {
       window.location.reload();
       return;
@@ -557,7 +559,10 @@ function updatePlayer(dt) {
     const nx = player.x + mx * speed * dt;
     const ny = player.y + my * speed * dt;
     const oldX = player.x, oldY = player.y;
-    obstaclePush(player, nx, ny, player.r);
+    if(inLobby){
+      player.x=clamp(nx,-70,396);
+      player.y=clamp(ny,-146,146);
+    }else obstaclePush(player, nx, ny, player.r);
     if (sliding && Math.hypot(player.x-oldX, player.y-oldY) < speed*dt*0.25) player.slide = 0;
   }
 
@@ -752,6 +757,7 @@ function updateParticles(dt) {
 }
 
 function callHelicopter() {
+  if(inLobby) return;
   if (heliCooldown <= 0 && !heliActive && !gameOver) {
     heliActive = true;
     heliCooldown = 120; // 2 minutes
@@ -1039,16 +1045,24 @@ function updateStats() {
   stats.textContent = `Leben: ${Math.round(player.health)} | Wave: ${wave} | Zombies: ${alive}/${remaining}${bossAlive} | Score: ${player.score}`;
 }
 
+function spawnPatrol(){
 startWave(wave);
 // First patrol in the starting street.
 for (let i = 0; i < 4; i++) Object.assign(zombies[i], { x: 2770 + 95*i, y: 1960 + (i%3)*56 });
 
+}
 let prev = performance.now();
 function loop(ts) {
   const dt = Math.min((ts - prev) / 1000, 0.033);
   prev = ts;
   if (!playing && !gameOver) { requestAnimationFrame(loop); return; }
   timeNow = ts;
+  if(inLobby){
+    updatePlayer(dt);
+    renderLobby();
+    requestAnimationFrame(loop);
+    return;
+  }
 
   if (playing && !gameOver) {
     updatePlayer(dt);

@@ -165,11 +165,12 @@ let touch=null, lastX,lastY;
 canvas.onpointerdown=e=>{
   if(gameOver || e.button!==0) return;
   if(e.pointerType==='touch'){
+    touchMode=true;pauseTouch.hidden=false;
     touch=e.pointerId;
     lastX=e.clientX;
     lastY=e.clientY;
     canvas.setPointerCapture(touch);
-  }else if(!playing){
+  }else if(!document.pointerLockElement){
     canvas.requestPointerLock?.()?.catch(()=>{});
   }else keys.Fire=true;
   playing=true;
@@ -183,7 +184,7 @@ canvas.onpointermove=e=>{
 };
 canvas.onlostpointercapture=()=>touch=null;
 document.onmousemove=e=>{
-  if(playing && !gameOver && (document.pointerLockElement===canvas || e.target===canvas))
+  if(playing && !gameOver && (document.pointerLockElement===canvas || (e.target===canvas && (!inLobby || e.buttons))))
     look(e.movementX,e.movementY);
 };
 // Mouse buttons can be held together. Pointerdown only reports the first.

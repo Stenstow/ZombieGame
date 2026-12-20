@@ -3,7 +3,7 @@ const startButton=document.getElementById('start');
 const skinButton=document.getElementById('skin');
 const pauseTouch=document.getElementById('pauseTouch');
 const roles=['Allrounder','Nahkampf','Feuerstrahl','Zielfernrohr','Schnellfeuer','Hoher Schaden'];
-let selected=0, started=false, touchMode=false;
+let selected=0, touchMode=false;
 
 // Keep display models separate from live recoil and reload poses.
 const studio=new THREE.Scene();
@@ -50,8 +50,8 @@ function openMenu(){
   if(document.pointerLockElement) document.exitPointerLock();
   menu.hidden=false;
   pauseTouch.hidden=true;
-  document.getElementById('phase').textContent=started?'PAUSE':'HAUPTMENÜ';
-  startButton.textContent=started?'Weiterspielen →':'Spiel starten →';
+  document.getElementById('phase').textContent=inLobby?'WAFFENKAMMER':'PAUSE';
+  startButton.textContent=inLobby?'Zur Lobby →':'Weiterspielen →';
   choose(player.currentWeapon);
   previews();
 }
@@ -59,7 +59,7 @@ function begin(){
   if(menu.hidden) return;
   switchWeapon(selected);
   menu.hidden=true;
-  started=playing=true;
+  playing=true;
   pauseTouch.hidden=!touchMode;
   if(!touchMode) canvas.requestPointerLock?.()?.catch(()=>{});
 }
@@ -75,5 +75,3 @@ window.addEventListener('keydown',e=>{
   if(e.code==='KeyV') skinButton.click();
   if(e.key==='Enter'){e.preventDefault();begin();}
 },true);
-openMenu();
-requestAnimationFrame(loop);
