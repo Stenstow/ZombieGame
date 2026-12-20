@@ -28,7 +28,7 @@ function makeWeapon(id){
   const accent=[0x298879,0x984724,0xe57b21,0x628656,0x159ab6,0xb78c46][id];
   function part(parent,x,y,z,w,h,d,color,round=false){
     const geometry=round ? new THREE.CylinderGeometry(.5,.5,1,16).rotateX(Math.PI/2) : cube;
-    const mesh=new THREE.Mesh(geometry,new THREE.MeshPhongMaterial({color,shininess:32}));
+    const mesh=new THREE.Mesh(geometry,new THREE.MeshPhongMaterial({color,map:brushed,shininess:38,specular:0x555963}));
     const region=color===accent?'trim':color===steel?'body':color===charcoal?'rail':null;
     mesh.userData={region,original:color};
     mesh.position.set(x,y,z);
@@ -58,11 +58,31 @@ function makeWeapon(id){
   part(grip,-.155,-.162,-.25,.127,.15,.33,0x414b42).rotation.set(-.62,-.51,0);
   const ammo=new THREE.Group();
   root.add(ammo);
+  let needle;
   if(id===2){
     for(const side of [-1,1]){
       part(ammo,side*.105,-.03,-.04,.113,.113,.39,accent,true);
       for(const z of [-.18,.1]) part(ammo,side*.105,-.03,z,.12,.12,.032,charcoal,true);
     }
+    // Driver-facing dial, reinforced tank caps and vented heat shield.
+    for(const side of [-1,1]){
+      part(ammo,side*.105,-.03,.16,.095,.095,.025,steel,true);
+      part(ammo,side*.105,-.03,.177,.055,.055,.015,brass,true);
+      for(let j=0;j<5;j++) part(root,side*.052,.018,-.51-j*.047,.025,.038,.016,brass);
+    }
+    for(let j=0;j<7;j++) part(root,0,0,-.48-j*.038,.116,.116,.014,steel,true);
+    part(root,0,0,-.79,.136,.136,.05,brass,true);
+    part(root,-.094,.067,.046,.099,.099,.04,brass,true);
+    part(root,-.094,.067,.068,.086,.086,.009,charcoal,true);
+    for(let j=0;j<11;j++){
+      const a=(j/10-.5)*4.4;
+      part(root,-.094+.034*Math.sin(a),.067+.034*Math.cos(a),.074,.004,.007,.003,j<3?0xef4825:0xf7f4cb).rotation.z=-a;
+    }
+    needle=new THREE.Group();
+    root.add(needle);
+    needle.position.set(-.094,.067,.076);
+    part(needle,0,.014,0,.004,.031,.004,0xff612e);
+    part(root,-.094,.067,.078,.012,.012,.005,brass,true);
   }else if(id===1){
     part(ammo,-.068,-.045,-.055,.042,.042,.14,0xb53623,true);
     part(ammo,-.068,-.045,.015,.044,.044,.025,brass,true);
@@ -103,7 +123,7 @@ function makeWeapon(id){
   const light=new THREE.PointLight(0xff8725,0,1.5);
   light.position.set(0,.13,-.64);
   root.add(light);
-  return {root,grip,ammo,bolt,flash,light};
+  return {root,grip,ammo,bolt,flash,light,needle};
 }
 const weapons3D=player.weapons.map((_,id)=>makeWeapon(id));
 function renderWeapon(){
@@ -129,8 +149,14 @@ function renderWeapon(){
   if(id===5) ammo.position.set(-.17*extract,0,0);
   grip.position.set(-.04*extract,-.13*extract,.145*pump+.27*extract);
   bolt.position.z=-.12+.13*(id===1?pump:kick)+.15*Math.sin(Math.PI*clamp((progress-.76)/.19,0,1));
+  if(id===2){
+    const tank=player.weapons[id];
+    weapons3D[id].needle.rotation.z=2.2-4.4*tank.ammo/tank.magSize;
+    flash.material.color.setHex(0x82dcff);
+  }
   flash.visible=muzzleFlash>0;
-  flash.scale.set(.065,.065,id===2?.28:.13);
+  if(id===2) flash.scale.set(.03,.03,.09);
+  else flash.scale.set(.065,.065,.13);
   flash.rotation.z=age*80;
   light.intensity=flash.visible ? .72 : 0;
   renderer.autoClear=false;

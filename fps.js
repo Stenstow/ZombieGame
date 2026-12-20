@@ -13,8 +13,8 @@ const cube = new THREE.BoxGeometry();
 const paint = new THREE.MeshLambertMaterial();
 const transform = new THREE.Object3D();
 const tint = new THREE.Color();
-function batch(size){
-  const mesh = new THREE.InstancedMesh(cube,paint,size);
+function batch(size,material=paint){
+  const mesh = new THREE.InstancedMesh(cube,material,size);
   mesh.count = 0;
   mesh.frustumCulled = false;
   scene.add(mesh);
@@ -30,18 +30,20 @@ function box(mesh,x,h,y,w,t,d,color,angle=0){
   mesh.setMatrixAt(mesh.count,transform.matrix);
   mesh.setColorAt(mesh.count++,tint.set(color));
 }
-box(city,2600,-4,1600,5300,8,3300,0x454957);
+streetSurfaces();
+const bases=batch(64,new THREE.MeshLambertMaterial({map:concrete}));
+const panes=batch(8500,new THREE.MeshPhongMaterial({map:glass,shininess:75}));
 for(const b of buildings){
   const {x,y,w,h,tone} = b, top = 160+tone*80;
-  box(city,x+w/2,top/2,y+h/2,w,top,h,[0x756563,0x485566,0x826c5b][tone]);
+  facade(x,y,w,h,top,tone);
   box(city,x+w/2,top,y+h/2,w+6,8,h+6,0x303542);
-  box(city,x+w/2,22,y+h/2,w+2,44,h+2,0x343948);
+  box(bases,x+w/2,22,y+h/2,w+2,44,h+2,0x666977);
   for(let level=76;level<top;level+=50){
     for(const face of [-1,1]){
       for(let i=32;i<w-16;i+=60)
-        box(city,x+i,level,y+h*(1+face)/2,31,26,3,Math.random()<.13?0xffb966:0x192334);
+        box(panes,x+i,level,y+h*(1+face)/2,31,26,3,Math.random()<.13?0xffb966:0x526d89);
       for(let i=32;i<h-16;i+=60)
-        box(city,x+w*(1+face)/2,level,y+i,3,26,31,Math.random()<.13?0xffb966:0x192334);
+        box(panes,x+w*(1+face)/2,level,y+i,3,26,31,Math.random()<.13?0xffb966:0x526d89);
     }
   }
 }
@@ -99,12 +101,14 @@ function renderFPS(){
     box(actors,m.x,13,m.y,26,16,5,0xffffff);
   }
   for(const b of bullets){
-    const size=b.type==='flame'?b.r:2;
+    if(b.type==='flame') continue;
+    const size=2;
     box(actors,b.x,b.height,b.y,size,size,size,b.color);
   }
   for(const p of particles) if(p.type==='blood') box(actors,p.x,32+p.life*30,p.y,3,4,3,0xb01927);
   actors.instanceMatrix.needsUpdate=true;
   if(actors.instanceColor) actors.instanceColor.needsUpdate=true;
+  renderFire();
   renderer.render(scene,view);
   renderWeapon();
   ctx.drawImage(renderer.domElement,0,0);
