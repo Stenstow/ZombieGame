@@ -1,4 +1,4 @@
-﻿const canvas = document.getElementById("game");
+const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 const stats = document.getElementById("stats");
 
@@ -7,7 +7,7 @@ const world = {
   height: 3200,
 };
 
-const keys = {
+const keys = { W:false, A:false, S:false, D:false,
   ArrowLeft: false,
   ArrowRight: false,
   ArrowUp: false,
@@ -19,8 +19,8 @@ const keys = {
 };
 
 const player = {
-  x: world.width * 0.5,
-  y: world.height * 0.55,
+  x: 2250,
+  y: 2010,
   r: 18,
   baseSpeed: 230,
   sprintBoost: 1.65,
@@ -42,7 +42,7 @@ const player = {
   ]
 };
 
-const camera = { x: 0, y: 0 };
+let pitch = 0, yaw = 0, playing = false;
 
 let gameOver = false;
 let heliCooldown = 0;
@@ -412,8 +412,8 @@ function fire() {
     const varSpeed = w.speed * (1 + (Math.random() - 0.5) * 0.15);
 
     bullets.push({
-      x: player.x + sx * 26 + (Math.random() - 0.5) * 5,
-      y: player.y + sy * 26 + (Math.random() - 0.5) * 5,
+      x: player.x, height: 52, rise: Math.tan(pitch) * varSpeed,
+      y: player.y,
       vx: sx * varSpeed,
       vy: sy * varSpeed,
       life: w.type === "flame" ? (0.35 + Math.random() * 0.1) : 0.95,
@@ -491,6 +491,7 @@ document.querySelectorAll(".mob-btn").forEach((btn) => {
   };
 
   btn.addEventListener("touchstart", press, { passive: false });
+  btn.addEventListener("touchcancel", release);
   btn.addEventListener("touchend", release, { passive: false });
   btn.addEventListener("mousedown", press);
   btn.addEventListener("mouseup", release);
@@ -498,22 +499,11 @@ document.querySelectorAll(".mob-btn").forEach((btn) => {
 });
 
 function updatePlayer(dt) {
-  let mx = 0;
-  let my = 0;
-  if (keys.ArrowLeft) mx -= 1;
-  if (keys.ArrowRight) mx += 1;
-  if (keys.ArrowUp) my -= 1;
-  if (keys.ArrowDown) my += 1;
-
-  if (mx !== 0 || my !== 0) {
-    const n = normalize(mx, my);
-    mx = n.x;
-    my = n.y;
-    player.dirX = mx;
-    player.dirY = my;
-  }
-
-  const moving = mx !== 0 || my !== 0;
+  const forward = Number(keys.W || keys.ArrowUp) - Number(keys.S || keys.ArrowDown);
+  const right = Number(keys.D || keys.ArrowRight) - Number(keys.A || keys.ArrowLeft);
+  const {x: mx, y: my} = normalize(forward * player.dirX - right * player.dirY,
+                                  forward * player.dirY + right * player.dirX);
+    const moving = mx !== 0 || my !== 0;
   const sprinting = moving && keys.Shift && player.stamina > 1;
   const speed = player.baseSpeed * (sprinting ? player.sprintBoost : 1);
 
@@ -554,15 +544,17 @@ function updateBullets(dt) {
     const b = bullets[i];
     b.x += b.vx * dt;
     b.y += b.vy * dt;
+    b.height += b.rise * dt;
     b.life -= dt;
 
-    if (b.life <= 0 || b.x < 0 || b.y < 0 || b.x > world.width || b.y > world.height) {
+    if (b.height < 0 || b.life <= 0 || b.x < 0 || b.y < 0 || b.x > world.width || b.y > world.height) {
       bullets.splice(i, 1);
       continue;
     }
 
     let consumed = false;
     for (const bldg of buildings) {
+      if (b.height > 160 + bldg.tone * 80) continue;
       const closestX = clamp(b.x, bldg.x, bldg.x + bldg.w);
       const closestY = clamp(b.y, bldg.y, bldg.y + bldg.h);
       const dx = b.x - closestX;
@@ -575,7 +567,7 @@ function updateBullets(dt) {
     }
     if (consumed) continue;
 
-    if (yetiActive && yetiEating <= 0 && circleHit(b.x, b.y, b.r, yetiPos.x, yetiPos.y, 23)) {
+    if (b.height <= 92 && yetiActive && yetiEating <= 0 && circleHit(b.x, b.y, b.r, yetiPos.x, yetiPos.y, 23)) {
       yetiPos.hp -= b.damage;
 
       if (b.type !== "flame") {
@@ -610,7 +602,7 @@ function updateBullets(dt) {
 
     for (const z of zombies) {
       if (!z.alive) continue;
-      if (circleHit(b.x, b.y, b.r, z.x, z.y, z.r)) {
+      if (b.height <= z.r * 4 && circleHit(b.x, b.y, b.r, z.x, z.y, z.r)) {
         z.hp -= b.damage;
 
         if (b.type !== "flame") {
@@ -682,277 +674,15 @@ function updateZombies(dt) {
     const ny = z.y + vy * dt;
     obstaclePush(z, nx, ny, z.r);
 
+    if (dist < z.r + 15 && dist > 0) {
+      obstaclePush(z, player.x - dx/dist*(z.r+15), player.y - dy/dist*(z.r+15), z.r);
+    }
     if (z.attackCd > 0) z.attackCd -= dt;
     if (circleHit(player.x, player.y, player.r, z.x, z.y, z.r) && z.attackCd <= 0 && player.hitCooldown <= 0) {
       player.health = clamp(player.health - z.attackDamage, 0, 100);
       z.attackCd = z.type === "boss" ? 0.68 : 0.55;
       player.hitCooldown = 0.25;
     }
-  }
-}
-
-function updateCamera(dt) {
-  const tx = clamp(player.x - canvas.width * 0.5, 0, world.width - canvas.width);
-  const ty = clamp(player.y - canvas.height * 0.5, 0, world.height - canvas.height);
-  const smooth = clamp(10 * dt, 0, 1);
-  camera.x += (tx - camera.x) * smooth;
-  camera.y += (ty - camera.y) * smooth;
-}
-
-function drawSkyGround() {
-  const g = ctx.createLinearGradient(0, 0, 0, canvas.height);
-  g.addColorStop(0, "#87939f");
-  g.addColorStop(1, "#616b75");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  ctx.fillStyle = "#4a525a";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  const roadX = 940;
-  const roadY = 960;
-  const ox = camera.x % roadX;
-  const oy = camera.y % roadY;
-
-  ctx.strokeStyle = "rgba(250, 232, 158, 0.3)";
-  ctx.lineWidth = 2;
-  for (let y = -oy; y < canvas.height + roadY; y += roadY) {
-    for (let x = -ox; x < canvas.width + roadX; x += roadX) {
-      for (let i = 0; i < 5; i++) {
-        const dx = x + 370 + i * 36;
-        ctx.beginPath();
-        ctx.moveTo(dx, y + 430);
-        ctx.lineTo(dx + 20, y + 430);
-        ctx.stroke();
-      }
-    }
-  }
-}
-
-function drawBuilding(b) {
-  const x = b.x - camera.x;
-  const y = b.y - camera.y;
-  if (x > canvas.width + 80 || y > canvas.height + 80 || x + b.w < -80 || y + b.h < -80) return;
-
-  const tones = [
-    { roof: "#7d858f", wall: "#5f676f" },
-    { roof: "#8a7f76", wall: "#6e655f" },
-    { roof: "#6f7b86", wall: "#55616b" },
-  ];
-  const t = tones[b.tone % tones.length];
-
-  ctx.fillStyle = "rgba(0,0,0,0.24)";
-  ctx.fillRect(x + 10, y + 10, b.w, b.h);
-
-  ctx.fillStyle = t.wall;
-  ctx.fillRect(x, y, b.w, b.h);
-  ctx.fillStyle = t.roof;
-  ctx.fillRect(x + 4, y + 4, b.w - 8, b.h - 8);
-
-  ctx.fillStyle = "rgba(230, 236, 242, 0.25)";
-  const wyStep = 30;
-  const wxStep = 42;
-  for (let yy = y + 14; yy < y + b.h - 12; yy += wyStep) {
-    for (let xx = x + 14; xx < x + b.w - 14; xx += wxStep) {
-      ctx.fillRect(xx, yy, 12, 8);
-    }
-  }
-}
-
-function drawCourtyardProp(p) {
-  const x = p.x - camera.x;
-  const y = p.y - camera.y;
-  if (x < -70 || x > canvas.width + 70 || y < -70 || y > canvas.height + 70) return;
-
-  ctx.fillStyle = "#70797f";
-  ctx.beginPath();
-  ctx.ellipse(x, y, p.r * 1.25, p.r, 0.1, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = "rgba(40, 45, 52, 0.55)";
-  ctx.fillRect(x - p.r * 0.7, y - 2, p.r * 1.4, 4);
-}
-
-function drawPlayer() {
-  const x = player.x - camera.x;
-  const y = player.y - camera.y;
-  const moving = keys.ArrowLeft || keys.ArrowRight || keys.ArrowUp || keys.ArrowDown;
-  const pace = moving ? (keys.Shift ? 0.03 : 0.021) : 0;
-  const step = moving ? Math.sin(timeNow * pace) : 0;
-  const armSwing = step * 3.2;
-  const legSwing = step * 4.8;
-  const bob = moving ? Math.sin(timeNow * pace * 2) * 1.6 : 0;
-  const lookX = player.dirX * 7;
-  const lookY = player.dirY * 7;
-  const gunEndX = x + player.dirX * 42;
-  const gunEndY = y + player.dirY * 42;
-  const px = -player.dirY * 2.4;
-  const py = player.dirX * 2.4;
-
-  ctx.save();
-  ctx.translate(0, bob);
-
-  ctx.fillStyle = "#1f2732";
-  ctx.beginPath();
-  ctx.ellipse(x, y + 1, 12, 16, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = "#20303a";
-  ctx.fillRect(x - 5, y - 2, 10, 20);
-
-  ctx.fillStyle = "#d0ab84";
-  ctx.beginPath();
-  ctx.arc(x + lookX * 0.2, y - 13 + lookY * 0.2, 7, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = "#8fa0b1";
-  ctx.beginPath();
-  ctx.arc(x + lookX * 0.2, y - 16 + lookY * 0.2, 2.3, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = "#d0ab84";
-  ctx.fillRect(x - 10, y - 2 + armSwing * 0.35, 4, 11);
-  ctx.fillRect(x + 6, y - 2 - armSwing * 0.35, 4, 11);
-
-  ctx.fillStyle = "#20242a";
-  ctx.fillRect(x - 8, y + 11 + legSwing * 0.35, 6, 10);
-  ctx.fillRect(x + 2, y + 11 - legSwing * 0.35, 6, 10);
-
-  ctx.fillStyle = "#404753";
-  ctx.beginPath();
-  ctx.moveTo(x + px, y - 2 + py);
-  ctx.lineTo(x - px, y - 2 - py);
-  ctx.lineTo(gunEndX - px, gunEndY - py);
-  ctx.lineTo(gunEndX + px, gunEndY + py);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = "#8a939f";
-  ctx.beginPath();
-  ctx.arc(gunEndX, gunEndY, 3, 0, Math.PI * 2);
-  ctx.fill();
-
-  const spin = player.barrelSpin + timeNow * 0.04;
-  for (let i = 0; i < 3; i++) {
-    const a = spin + (i * Math.PI * 2) / 3;
-    const bx = gunEndX - player.dirX * 6 + Math.cos(a) * 1.8 + px * 0.45;
-    const by = gunEndY - player.dirY * 6 + Math.sin(a) * 1.8 + py * 0.45;
-    ctx.fillStyle = "#1b1f25";
-    ctx.beginPath();
-    ctx.arc(bx, by, 1.1, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  if (muzzleFlash > 0) {
-    ctx.fillStyle = "#ffd35b";
-    ctx.beginPath();
-    ctx.moveTo(gunEndX + player.dirX * 3, gunEndY + player.dirY * 3);
-    ctx.lineTo(gunEndX + player.dirX * 16 + px * 1.2, gunEndY + player.dirY * 16 + py * 1.2);
-    ctx.lineTo(gunEndX + player.dirX * 16 - px * 1.2, gunEndY + player.dirY * 16 - py * 1.2);
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  ctx.restore();
-}
-
-function drawZombie(z) {
-  if (!z.alive) return;
-  const x = z.x - camera.x;
-  const y = z.y - camera.y;
-  if (x < -90 || x > canvas.width + 90 || y < -90 || y > canvas.height + 90) return;
-  const ang = Math.atan2(z.dirY || 0, z.dirX || 1);
-  const scale = z.r / 18;
-  const stride = Math.sin(timeNow * 0.018 + z.x * 0.01) * (4.5 * scale);
-  const hunch = Math.sin(timeNow * 0.01 + z.y * 0.008) * 1.4;
-
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(ang);
-
-  let body = "#4f6f4f";
-  let skin = "#95ae84";
-  let cloth = "#3a5038";
-  if (z.type === "heavy") {
-    body = "#4e5d6f";
-    skin = "#9cae9d";
-    cloth = "#2c3a49";
-  } else if (z.type === "boss") {
-    body = "#513b5f";
-    skin = "#b4a2c5";
-    cloth = "#372443";
-  }
-
-  ctx.fillStyle = body;
-  ctx.beginPath();
-  ctx.ellipse(-2 * scale, 1 + hunch, 12 * scale, 15 * scale, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = skin;
-  ctx.beginPath();
-  ctx.arc(2 * scale, -12 * scale + hunch * 0.5, 7.5 * scale, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = cloth;
-  ctx.fillRect(-6 * scale, -2 * scale + stride * 0.24, 4 * scale, 9 * scale);
-  ctx.fillRect(5 * scale, -2 * scale - stride * 0.24, 4 * scale, 9 * scale);
-
-  ctx.fillStyle = "#5b3b37";
-  ctx.fillRect(-7 * scale, 10 * scale + stride * 0.3, 5 * scale, 10 * scale);
-  ctx.fillRect(2 * scale, 10 * scale - stride * 0.3, 5 * scale, 10 * scale);
-
-  ctx.fillStyle = "#2b1e1e";
-  ctx.fillRect(-1 * scale, -13 * scale, 2 * scale, 2 * scale);
-  ctx.fillRect(4 * scale, -13 * scale, 2 * scale, 2 * scale);
-
-  if (z.type === "boss") {
-    const hpW = 34;
-    const hpRatio = clamp(z.hp / z.maxHp, 0, 1);
-    ctx.fillStyle = "rgba(10,10,10,0.65)";
-    ctx.fillRect(-hpW * 0.5, -44, hpW, 4);
-    ctx.fillStyle = "#b45aff";
-    ctx.fillRect(-hpW * 0.5, -44, hpW * hpRatio, 4);
-  }
-
-  ctx.restore();
-}
-
-function drawMedipack(m) {
-  if (m.taken) return;
-  const x = m.x - camera.x;
-  const y = m.y - camera.y + Math.sin(timeNow * 0.005 + m.x * 0.01) * 3;
-  if (x < -40 || x > canvas.width + 40 || y < -40 || y > canvas.height + 40) return;
-
-  ctx.fillStyle = "#f1f1f1";
-  ctx.fillRect(x - 9, y - 7, 18, 14);
-  ctx.fillStyle = "#d54949";
-  ctx.fillRect(x - 2, y - 6, 4, 12);
-  ctx.fillRect(x - 6, y - 2, 12, 4);
-}
-
-function drawBullet(b) {
-  const x = b.x - camera.x;
-  const y = b.y - camera.y;
-
-  if (b.type === "flame") {
-    // flame effect
-    b.r *= 1.05; // Make flames grow
-    const alpha = Math.max(0, b.life * 2);
-    ctx.fillStyle = `rgba(255, ${60 + Math.random() * 80}, 0, ${alpha})`;
-    ctx.beginPath();
-    ctx.arc(x, y, b.r, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = `rgba(255, 200, 0, ${alpha * 0.5})`;
-    ctx.beginPath();
-    ctx.arc(x, y, b.r * 0.6, 0, Math.PI * 2);
-    ctx.fill();
-  } else {
-    // normal bullet
-    ctx.fillStyle = b.color;
-    ctx.beginPath();
-    ctx.arc(x, y, b.r, 0, Math.PI * 2);
-    ctx.fill();
   }
 }
 
@@ -966,24 +696,6 @@ function updateParticles(dt) {
     p.life -= dt;
     if (p.life <= 0) {
       particles.splice(i, 1);
-    }
-  }
-}
-
-function drawParticles() {
-  for (const p of particles) {
-    const x = p.x - camera.x;
-    const y = p.y - camera.y;
-    if (x < -20 || x > canvas.width + 20 || y < -20 || y > canvas.height + 20) continue;
-
-    if (p.type === "shell") {
-      ctx.fillStyle = `rgba(218, 165, 32, ${Math.min(p.life, 1)})`;
-      ctx.fillRect(x, y, 3, 2);
-    } else if (p.type === "blood") {
-      ctx.fillStyle = `rgba(180, 20, 20, ${p.life * 2})`;
-      ctx.beginPath();
-      ctx.arc(x, y, 2.5, 0, Math.PI * 2);
-      ctx.fill();
     }
   }
 }
@@ -1010,7 +722,7 @@ function updateHelicopter(dt) {
   if (heliKillsLeft <= 0) {
     heliPos.y -= 300 * dt;
     heliPos.x += 100 * dt;
-    if (heliPos.y < camera.y - 800) {
+    if (heliPos.y < player.y - 1110) {
       heliActive = false;
     }
     return;
@@ -1076,49 +788,6 @@ function updateHelicopter(dt) {
   }
 }
 
-function drawHelicopter() {
-  if (!heliActive) return;
-  const x = heliPos.x - camera.x;
-  const y = heliPos.y - camera.y;
-
-  ctx.save();
-  ctx.translate(x, y);
-
-  ctx.fillStyle = "rgba(0,0,0,0.5)";
-  ctx.beginPath();
-  ctx.ellipse(30, 40, 25, 15, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = "#2c3e50";
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 35, 12, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = "#87ceeb";
-  ctx.beginPath();
-  ctx.ellipse(20, 0, 10, 8, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = "#1a252f";
-  ctx.fillRect(-60, -2, 30, 4);
-
-  ctx.save();
-  ctx.rotate(heliRot);
-  ctx.fillStyle = "rgba(40, 40, 40, 0.6)";
-  ctx.fillRect(-45, -2, 90, 4);
-  ctx.fillRect(-2, -45, 4, 90);
-  ctx.restore();
-
-  ctx.save();
-  ctx.translate(-60, 0);
-  ctx.rotate(heliRot * 2);
-  ctx.fillStyle = "rgba(40, 40, 40, 0.7)";
-  ctx.fillRect(-10, -1, 20, 2);
-  ctx.restore();
-
-  ctx.restore();
-}
-
 function updateYeti(dt) {
   if (gameOver && yetiEating <= 0) return;
 
@@ -1179,145 +848,6 @@ function updateYeti(dt) {
       });
     }
   }
-}
-
-function drawYeti() {
-  if (!yetiActive) return;
-  const x = yetiPos.x - camera.x;
-  const y = yetiPos.y - camera.y;
-
-  ctx.save();
-  ctx.translate(x, y);
-
-  if (yetiEating > 0) {
-    const jump = Math.abs(Math.sin(timeNow * 10)) * 15;
-    ctx.translate(0, -jump);
-  }
-
-  const scale = 1.6;
-
-  // Arms (SkiFree MS Paint style)
-  ctx.fillStyle = "#000000";
-  const anim = yetiEating > 0 ? 0 : Math.sin(timeNow * 15) * 4;
-
-  // Left arm
-  ctx.fillRect(-12 * scale, -6 * scale + anim, 4 * scale, 4 * scale);
-  ctx.fillRect(-16 * scale, -10 * scale + anim, 4 * scale, 4 * scale);
-  ctx.fillRect(-20 * scale, -14 * scale + anim, 4 * scale, 4 * scale);
-  // Left claws
-  ctx.fillRect(-24 * scale, -18 * scale + anim, 4 * scale, 4 * scale);
-  ctx.fillRect(-20 * scale, -20 * scale + anim, 4 * scale, 4 * scale);
-  ctx.fillRect(-16 * scale, -18 * scale + anim, 4 * scale, 4 * scale);
-
-  // Right arm
-  ctx.fillRect(8 * scale, -6 * scale - anim, 4 * scale, 4 * scale);
-  ctx.fillRect(12 * scale, -10 * scale - anim, 4 * scale, 4 * scale);
-  ctx.fillRect(16 * scale, -14 * scale - anim, 4 * scale, 4 * scale);
-  // Right claws
-  ctx.fillRect(20 * scale, -18 * scale - anim, 4 * scale, 4 * scale);
-  ctx.fillRect(16 * scale, -20 * scale - anim, 4 * scale, 4 * scale);
-  ctx.fillRect(12 * scale, -18 * scale - anim, 4 * scale, 4 * scale);
-
-  // Legs
-  const stride = yetiEating > 0 ? 0 : Math.sin(timeNow * 15) * 6;
-  // Left leg & toes
-  ctx.fillRect(-8 * scale, 12 * scale + stride, 4 * scale, 8 * scale);
-  ctx.fillRect(-12 * scale, 20 * scale + stride, 4 * scale, 4 * scale);
-  ctx.fillRect(-8 * scale, 20 * scale + stride, 4 * scale, 4 * scale);
-  ctx.fillRect(-4 * scale, 20 * scale + stride, 4 * scale, 4 * scale);
-
-  // Right leg & toes
-  ctx.fillRect(4 * scale, 12 * scale - stride, 4 * scale, 8 * scale);
-  ctx.fillRect(0 * scale, 20 * scale - stride, 4 * scale, 4 * scale);
-  ctx.fillRect(4 * scale, 20 * scale - stride, 4 * scale, 4 * scale);
-  ctx.fillRect(8 * scale, 20 * scale - stride, 4 * scale, 4 * scale);
-
-  // Body Outline
-  ctx.fillRect(-10 * scale, -17 * scale, 20 * scale, 30 * scale);
-  ctx.fillRect(-12 * scale, -5 * scale, 24 * scale, 16 * scale);
-
-  // Body Inside
-  ctx.fillStyle = "#a0a4a8";
-  ctx.fillRect(-8 * scale, -15 * scale, 16 * scale, 26 * scale);
-  ctx.fillRect(-10 * scale, -3 * scale, 20 * scale, 12 * scale);
-
-  // Eyes
-  ctx.fillStyle = "#ff0000";
-  ctx.fillRect(-5 * scale, -12 * scale, 3 * scale, 3 * scale);
-  ctx.fillRect(2 * scale, -12 * scale, 3 * scale, 3 * scale);
-
-  // Mouth Area
-  if (yetiEating > 0) {
-    // Stick figure being eaten
-    ctx.fillStyle = "#2c3e50"; // head
-    ctx.fillRect(-3 * scale, -14 * scale, 6 * scale, 5 * scale);
-    ctx.fillStyle = "#e74c3c"; // body
-    ctx.fillRect(-2 * scale, -9 * scale, 4 * scale, 6 * scale);
-    ctx.fillStyle = "#2ecc71"; // legs sticking out
-    ctx.fillRect(-5 * scale, -3 * scale, 4 * scale, 7 * scale);
-    ctx.fillRect(1 * scale, -3 * scale, 4 * scale, 7 * scale);
-
-    // Open mouth
-    ctx.fillStyle = "#000000";
-    ctx.fillRect(-7 * scale, -7 * scale, 14 * scale, 10 * scale);
-    ctx.fillStyle = "#ffff00";
-    ctx.fillRect(-7 * scale, -7 * scale, 14 * scale, 2 * scale);
-    ctx.fillRect(-7 * scale, 1 * scale, 14 * scale, 2 * scale);
-    ctx.fillStyle = "#aa0000";
-    ctx.fillRect(-4 * scale, -5 * scale, 8 * scale, 6 * scale);
-  } else {
-    // Normal mouth
-    ctx.fillStyle = "#000000";
-    ctx.fillRect(-7 * scale, -7 * scale, 14 * scale, 7 * scale);
-
-    // Teeth matching SkiFree distinct blocks
-    ctx.fillStyle = "#ffff00";
-    // Top Teeth
-    ctx.fillRect(-7 * scale, -7 * scale, 3 * scale, 2.5 * scale);
-    ctx.fillRect(-2 * scale, -7 * scale, 3 * scale, 2.5 * scale);
-    ctx.fillRect(3 * scale, -7 * scale, 3 * scale, 2.5 * scale);
-    // Bottom Teeth
-    ctx.fillRect(-7 * scale, -2.5 * scale, 3 * scale, 2.5 * scale);
-    ctx.fillRect(-2 * scale, -2.5 * scale, 3 * scale, 2.5 * scale);
-    ctx.fillRect(3 * scale, -2.5 * scale, 3 * scale, 2.5 * scale);
-
-    // Inside Mouth
-    ctx.fillStyle = "#aa0000";
-    ctx.fillRect(-4 * scale, -4.5 * scale, 8 * scale, 2 * scale);
-  }
-
-  const hpW = 44;
-  const hpRatio = clamp(yetiPos.hp / yetiPos.maxHp, 0, 1);
-  ctx.fillStyle = "rgba(10,10,10,0.65)";
-  ctx.fillRect(-hpW * 0.5, -28 * scale, hpW, 5);
-  ctx.fillStyle = "#ff2222";
-  ctx.fillRect(-hpW * 0.5, -28 * scale, hpW * hpRatio, 5);
-
-  ctx.restore();
-}
-
-function drawWorld() {
-  const layers = [];
-  for (const b of buildings) layers.push({ y: b.y + b.h, fn: () => drawBuilding(b) });
-  for (const p of props) layers.push({ y: p.y, fn: () => drawCourtyardProp(p) });
-  for (const m of medipacks) if (!m.taken) layers.push({ y: m.y, fn: () => drawMedipack(m) });
-  for (const z of zombies) if (z.alive) layers.push({ y: z.y, fn: () => drawZombie(z) });
-  layers.push({ y: player.y + 1, fn: drawPlayer });
-
-  if (heliActive) {
-    layers.push({ y: camera.y + canvas.height + 1000, fn: drawHelicopter });
-  }
-
-  if (yetiActive) {
-    layers.push({ y: yetiPos.y, fn: drawYeti });
-  }
-
-  layers.sort((a, b) => a.y - b.y);
-  for (const l of layers) l.fn();
-
-  drawParticles();
-
-  for (const b of bullets) drawBullet(b);
 }
 
 function drawOverlay() {
@@ -1403,7 +933,7 @@ function drawMinimap() {
   ctx.fillStyle = "#4a525a";
   ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
 
-  ctx.fillStyle = "#495059";
+  ctx.fillStyle = "#202630";
   for (const b of buildings) {
     ctx.fillRect(x + b.x * sx, y + b.y * sy, Math.max(1, b.w * sx), Math.max(1, b.h * sy));
   }
@@ -1423,6 +953,11 @@ function drawMinimap() {
   ctx.fillStyle = "#f3f3f3";
   for (const m of medipacks) if (!m.taken) ctx.fillRect(x + m.x * sx - 1, y + m.y * sy - 1, 2, 2);
 
+  ctx.beginPath();
+  ctx.moveTo(x + player.x*sx,y + player.y*sy);
+  ctx.arc(x + player.x*sx,y + player.y*sy,24,yaw-.8,yaw+.8);
+  ctx.fillStyle = "#62ffdb88";
+  ctx.fill();
   ctx.fillStyle = "#f5f7ff";
   ctx.fillRect(x + player.x * sx - 2, y + player.y * sy - 2, 4, 4);
 }
@@ -1454,6 +989,8 @@ function updateStats() {
 }
 
 startWave(wave);
+// First patrol in the starting street.
+for (let i = 0; i < 4; i++) Object.assign(zombies[i], { x: 2770 + 95*i, y: 1960 + (i%3)*56 });
 
 let prev = performance.now();
 function loop(ts) {
@@ -1461,7 +998,7 @@ function loop(ts) {
   prev = ts;
   timeNow = ts;
 
-  if (!gameOver) {
+  if (playing && !gameOver) {
     updatePlayer(dt);
     updateBullets(dt);
     updateParticles(dt);
@@ -1470,21 +1007,19 @@ function loop(ts) {
     updateHelicopter(dt);
     updateYeti(dt);
     maybeStartNextWave(dt);
-    updateCamera(dt);
+
     if (player.health <= 0) gameOver = true;
-  } else {
+  } else if (gameOver) {
     updateYeti(dt);
-    updateCamera(dt);
+
   }
 
-  drawSkyGround();
-  drawWorld();
+  renderFPS();
   drawOverlay();
   drawMinimap();
   if (gameOver) drawGameOver();
   updateStats();
+  if (!playing && !gameOver) drawStart();
 
   requestAnimationFrame(loop);
 }
-
-requestAnimationFrame(loop);

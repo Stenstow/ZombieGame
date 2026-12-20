@@ -123,4 +123,7 @@ body {
   .hud {
     font-size: 14px;
   }
-}
+}#game {touch-action:none; cursor:crosshair}
+body {background:#10151b;align-content:center}
+.hud div:first-child {color:#ffb45e}
+@media(pointer:coarse){.mobile-controls{display:flex}.hint{display:none}}
