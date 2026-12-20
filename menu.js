@@ -2,7 +2,7 @@ const menu=document.getElementById('menu');
 const startButton=document.getElementById('start');
 const skinButton=document.getElementById('skin');
 const pauseTouch=document.getElementById('pauseTouch');
-const roles=['Allrounder','Nahkampf','Feuerstrahl','Zielfernrohr','Schnellfeuer','Hoher Schaden'];
+const roles=['Allrounder','Nahkampf','Feuerstrahl','Zielfernrohr','Schnellfeuer','Hoher Schaden','Dauerfeuer','Bis zu 3 Treffer','Dreifachschuss'];
 let selected=0, touchMode=false;
 
 // Keep display models separate from live recoil and reload poses.
@@ -72,7 +72,7 @@ window.addEventListener('keydown',e=>{
   if(menu.hidden) return;
   e.stopImmediatePropagation();
   if(e.repeat) return;
-  if(/^[1-6]$/.test(e.key)) choose(Number(e.key)-1);
+  if(/^[1-9]$/.test(e.key)) choose(Number(e.key)-1);
   if(e.code==='KeyV') skinButton.click();
   if(e.key==='Enter'){e.preventDefault();begin();}
 },true);

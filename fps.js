@@ -112,11 +112,11 @@ function renderFPS(){
   }
   for(const b of bullets){
     if(b.type==='flame') continue;
-    if(b.type==='guard'){
+    if(b.type==='guard'||b.type==='bolt'){
       box(actors,b.x,b.height,b.y,15,3,3,b.color,Math.atan2(b.vy,b.vx));
       continue;
     }
-    const size=2;
+    const size=b.type==='plasma'?10:2;
     box(actors,b.x,b.height,b.y,size,size,size,b.color);
   }
   for(const p of particles) if(p.type==='blood') box(actors,p.x,32+p.life*30,p.y,3,4,3,0xb01927);
@@ -137,7 +137,7 @@ function drawGun(){
   ctx.fillStyle='#101722d8';
   ctx.fillRect(850,540,234,24);
   ctx.fillStyle='#fff';
-  ctx.fillText('V  ·  '+finishes[finishIndex].name+'    /    '+(player.currentWeapon+1)+' von 6',1073,557);
+  ctx.fillText('V  ·  '+finishes[finishIndex].name+'    /    '+(player.currentWeapon+1)+' von '+player.weapons.length,1073,557);
   ctx.translate(550,310);
   if (scoped()) {
     ctx.beginPath();

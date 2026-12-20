@@ -29,7 +29,7 @@ const player = {
   sprintBoost: 1.65,
   stamina: 100,
   maxStamina: 100,
-  health: 100,
+  health: 200, maxHealth: 200,
   score: 0,
   dirX: 1,
   dirY: 0,
@@ -44,7 +44,10 @@ const player = {
     { name: "Flammenwerfer", unlimited: true, ammo: Infinity, magSize: Infinity, reserveAmmo: Infinity, maxReserve: Infinity, reloadTime: 2.8, fireCooldown: 0.04, speed: 760, spread: 0.095, pellets: 1, damage: 0.4, r: 10, type: "flame", color: "#ff5000" },
     { name: "Sniper", ammo: 5, magSize: 5, reserveAmmo: 45, maxReserve: 90, reloadTime: 2.1, fireCooldown: .94, speed: 2000, spread: .035, pellets: 1, damage: 8, r: 4, type: "bullet", color: "#fff9d5" },
     { name: "MP", ammo: 42, magSize: 42, reserveAmmo: 420, maxReserve: 840, reloadTime: 1.15, fireCooldown: .055, speed: 780, spread: .135, pellets: 1, damage: .42, r: 3, type: "bullet", color: "#81ffed" },
-    { name: "Revolver", ammo: 6, magSize: 6, reserveAmmo: 90, maxReserve: 180, reloadTime: 1.7, fireCooldown: .39, speed: 1100, spread: .025, pellets: 1, damage: 2.5, r: 5, type: "bullet", color: "#ffc66a" }
+    { name: "Revolver", ammo: 6, magSize: 6, reserveAmmo: 90, maxReserve: 180, reloadTime: 1.7, fireCooldown: .39, speed: 1100, spread: .025, pellets: 1, damage: 2.5, r: 5, type: "bullet", color: "#ffc66a" },
+    { name: "Minigun", ammo: 160, magSize: 160, reserveAmmo: 640, maxReserve: 1280, reloadTime: 3, fireCooldown: .032, speed: 1050, spread: .17, pellets: 1, damage: .65, r: 4, type: "bullet", color: "#ffb448" },
+    { name: "Armbrust", ammo: 4, magSize: 4, reserveAmmo: 48, maxReserve: 96, reloadTime: 1.6, fireCooldown: .65, speed: 1030, spread: .008, pellets: 1, damage: 6, r: 5, type: "bolt", color: "#8bff94" },
+    { name: "Plasmagewehr", ammo: 24, magSize: 24, reserveAmmo: 192, maxReserve: 384, reloadTime: 1.9, fireCooldown: .25, speed: 880, spread: .13, pellets: 3, damage: 1.45, r: 7, type: "plasma", color: "#72ecff" }
   ]
 };
 
@@ -223,7 +226,7 @@ function spawnMedipack(x, y) {
     x,
     y,
     r: 11,
-    heal: 28,
+    heal: 56,
     taken: false,
   });
 }
@@ -372,7 +375,7 @@ function fire() {
   muzzleFlash = w.type === "flame" ? 0.075 : 0.06;
   player.shotAge = 0;
 
-  if (w.type !== "flame") {
+  if (w.type === "bullet") {
     particles.push({
       x: player.x + player.dirX * 10,
       y: player.y + player.dirY * 10,
@@ -384,7 +387,7 @@ function fire() {
   }
 
   for (let i = 0; i < w.pellets; i++) {
-    const spread = (Math.random() - 0.5) * w.spread * (1 - player.zoom * (player.currentWeapon === 3 ? .98 : .5));
+    const spread = (w.type === "plasma" ? i-1 : Math.random() - 0.5) * w.spread * (1 - player.zoom * (player.currentWeapon === 3 ? .98 : .5));
     const c = Math.cos(spread);
     const s = Math.sin(spread);
     const sx = player.dirX * c - player.dirY * s;
@@ -400,6 +403,7 @@ function fire() {
       vy: sy * varSpeed,
       life: w.type === "flame" ? flameLife : 0.95,
       r: w.type === "flame" ? (8 + Math.random() * 6) : w.r,
+      hit: w.type === "bolt" ? new Set() : null,
       damage: w.damage,
       type: w.type,
       color: w.color
@@ -420,7 +424,7 @@ window.addEventListener("keydown", (e) => {
     keys.R = true;
     e.preventDefault();
   }
-  if (/^[1-6]$/.test(e.key)) switchWeapon(Number(e.key)-1);
+  if (/^[1-9]$/.test(e.key)) switchWeapon(Number(e.key)-1);
   if (e.code === "KeyV" && !e.repeat) cycleFinish();
   if (e.key === "h" || e.key === "H") callHelicopter();
 
@@ -533,7 +537,7 @@ function updatePlayer(dt) {
     const ny = player.y + my * speed * dt;
     const oldX = player.x, oldY = player.y;
     if(inLobby){
-      player.x=clamp(nx,-70,396);
+      player.x=clamp(nx,-55,396);
       player.y=clamp(ny,-146,146);
     }else obstaclePush(player, nx, ny, player.r);
     if (sliding && Math.hypot(player.x-oldX, player.y-oldY) < speed*dt*0.25) player.slide = 0;
@@ -598,10 +602,13 @@ function updateBullets(dt, fastOnly = false) {
 
     for (const z of zombies) {
       if (!z.alive) continue;
-      if (b.height <= z.r * 4 && circleHit(b.x, b.y, b.r, z.x, z.y, z.r)) {
+      if (!b.hit?.has(z) && b.height <= z.r * 4 && circleHit(b.x, b.y, b.r, z.x, z.y, z.r)) {
         z.hp -= b.damage;
 
-        if (b.type !== "flame") {
+        if (b.hit) {
+          b.hit.add(z);
+          if (b.hit.size >= 3) bullets.splice(i, 1);
+        } else if (b.type !== "flame") {
           bullets.splice(i, 1);
         }
 
@@ -632,10 +639,10 @@ function updateBullets(dt, fastOnly = false) {
 
 function updateMedipacks() {
   for (const m of medipacks) {
-    if (m.taken) continue;
+    if (m.taken || player.health >= player.maxHealth) continue;
     if (circleHit(player.x, player.y, player.r, m.x, m.y, m.r + 2)) {
       m.taken = true;
-      player.health = clamp(player.health + m.heal, 0, 100);
+      player.health = clamp(player.health + m.heal, 0, player.maxHealth);
       player.score += 35;
     }
   }
@@ -681,7 +688,7 @@ function updateZombies(dt) {
     }
     if (z.attackCd > 0) z.attackCd -= dt;
     if (circleHit(player.x, player.y, player.r, z.x, z.y, z.r) && z.attackCd <= 0 && player.hitCooldown <= 0) {
-      player.health = clamp(player.health - z.attackDamage, 0, 100);
+      player.health = clamp(player.health - z.attackDamage, 0, player.maxHealth);
       z.attackCd = z.type === "boss" ? 0.68 : 0.55;
       player.hitCooldown = 0.25;
     }
@@ -797,7 +804,7 @@ function drawOverlay() {
   ctx.fillRect(16, canvas.height - 60, 240, 14);
 
   ctx.fillStyle = "#ea6666";
-  ctx.fillRect(16, canvas.height - 84, 240 * (player.health / 100), 14);
+  ctx.fillRect(16, canvas.height - 84, 240 * (player.health / player.maxHealth), 14);
   ctx.fillStyle = "#79f7a8";
   ctx.fillRect(16, canvas.height - 60, 240 * (player.stamina / player.maxStamina), 14);
 

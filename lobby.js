@@ -3,7 +3,7 @@ const spawnPoint={x:player.x,y:player.y};
 player.x=player.y=0;
 const hint=document.querySelector('.hint');
 const combatHint=hint.textContent;
-hint.textContent='WASD bewegen · Klick für Mausblick · F benutzen · 1–6 Waffen · V Skin · M Maps · Esc Waffenmenü';
+hint.textContent='WASD bewegen · Klick für Mausblick · F benutzen · 1–9 Waffen · V Skin · M Maps · Esc Waffenmenü';
 const useButton=document.querySelector('[data-key="Fire"]');
 useButton.textContent='Aktion';
 const lobby=new THREE.Scene();
@@ -51,11 +51,22 @@ for(let i=0;i<10;i++)block(412,5+9*i,0,2,7,100,0x394c5a,false,brushed);
 block(412,98,0,10,5,116,amber,true);
 sign('ZOMBIE SIEGE',408,123,0,-Math.PI/2,226,37,'#ffb45e');
 sign('MAP WÄHLEN',408,53,0,-Math.PI/2,102,22,'#ffbc64');
-sign('WAFFENKAMMER',-87,80,0,Math.PI/2,214,32,'#61ffe3');
+sign('WAFFENKAMMER',-87,130,0,Math.PI/2,214,26,'#61ffe3');
 for(let x=48;x<400;x+=70)for(const s of [-1,1])
   block(x,.35,s*10,26,.4,4,amber,true).rotation.y=s*.5;
 
 const stations=cards.map((card,i)=>{
+  if(i>=6){
+    const z=(i-7)*112;
+    block(-86,58,z,5,110,106,0x111d2b);
+    const strip=block(-81,33,z,10,2,103,cyan,true);
+    sign((i+1)+'  '+player.weapons[i].name.toUpperCase(),-81,99,z,Math.PI/2,104,18,'#c4fffa');
+    const mount=card.model.clone();
+    const stand=new THREE.Group();
+    stand.add(mount);stand.rotation.y=Math.PI/2;
+    stand.scale.setScalar(70);stand.position.set(-79,62,z);lobby.add(stand);
+    return {x:-80,z,strip};
+  }
   const s=i<3?-1:1,x=105+125*(i%3),angle=s<0?0:Math.PI;
   block(x,58,s*175,109,110,6,0x111d2b);
   block(x,16,s*167,104,32,22,0x344350,false,brushed);
@@ -69,7 +80,12 @@ const stations=cards.map((card,i)=>{
 });
 function nearby(){
   if(player.x>325 && Math.abs(player.y)<62) return 'gate';
-  return stations.findIndex(p=>Math.hypot(p.x-player.x,p.z-player.y)<78);
+  let index=-1, best=78;
+  stations.forEach((p,i)=>{
+    const distance=Math.hypot(p.x-player.x,p.z-player.y);
+    if(distance<best){best=distance;index=i;}
+  });
+  return index;
 }
 function interact(){
   if(!playing || !inLobby) return;
@@ -98,7 +114,7 @@ function renderLobby(){
   ctx.font='16px Segoe UI';ctx.fillStyle='white';
   ctx.fillText('Ausgerüstet   /   '+player.weapons[player.currentWeapon].name+'   ·   '+finishes[finishIndex].name,550,566);
   ctx.fillRect(548,308,4,4);ctx.restore();
-  stats.textContent='Lobby  /  Waffen links und rechts';
+  stats.textContent='Lobby  /  Waffen links, rechts und hinten';
 }
 function enterMatch(){
     inLobby=false;

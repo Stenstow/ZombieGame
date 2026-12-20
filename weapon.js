@@ -25,7 +25,7 @@ function scoped(){return player.currentWeapon===3 && player.zoom>.82;}
 function makeWeapon(id){
   const root=new THREE.Group();
   hands.add(root);
-  const accent=[0x298879,0x984724,0xe57b21,0x628656,0x159ab6,0xb78c46][id];
+  const accent=[0x298879,0x984724,0xe57b21,0x628656,0x159ab6,0xb78c46,0xe5aa38,0x83c865,0x3aeaff][id];
   function part(parent,x,y,z,w,h,d,color,round=false){
     const geometry=round ? new THREE.CylinderGeometry(.5,.5,1,16).rotateX(Math.PI/2) : cube;
     const mesh=new THREE.Mesh(geometry,new THREE.MeshPhongMaterial({color,map:brushed,shininess:38,specular:0x555963}));
@@ -116,6 +116,31 @@ function makeWeapon(id){
     part(root,0,-.167,.127,.106,.29,.14,accent).rotation.x=-.32;
     part(root,0,-.18,.17,.128,.162,.14,0x293135);
   }
+  const rotary=new THREE.Group();
+  root.add(rotary);
+  if(id===6){
+    ammo.clear();
+    part(ammo,0,-.105,-.04,.23,.23,.23,steel,true);
+    part(ammo,0,-.105,.08,.19,.19,.024,accent,true);
+    for(let i=0;i<6;i++){
+      const a=i*Math.PI/3;
+      part(rotary,Math.cos(a)*.065,Math.sin(a)*.065,-.58,.044,.044,.54,steel,true);
+    }
+    for(const z of [-.52,-.77]) part(rotary,0,0,z,.18,.18,.045,accent,true);
+  }else if(id===7){
+    for(const side of [-1,1]){
+      part(root,.19*side,.02,-.53,.42,.038,.058,accent).rotation.y=-side*.38;
+      part(root,.18*side,.04,-.29,.49,.008,.009,charcoal).rotation.y=side*.73;
+      part(root,.38*side,.02,-.45,.062,.062,.026,steel,true);
+    }
+    part(root,0,.087,-.36,.012,.012,.64,accent,true);
+  }else if(id===8){
+    for(const side of [-1,1]){
+      part(root,.081*side,0,-.23,.052,.096,.72,steel);
+      part(root,.081*side,.05,-.23,.03,.012,.62,accent).material.emissive.setHex(0x116c88);
+    }
+    for(let i=0;i<5;i++)part(root,0,0,-.52-.05*i,.121,.121,.021,accent,true);
+  }
   const bolt=part(root,-.075,.036,-.12,.042,.03,.083,charcoal);
   const flash=new THREE.Mesh(new THREE.OctahedronGeometry(1),new THREE.MeshBasicMaterial({color:0xffc14a}));
   root.add(flash);
@@ -123,7 +148,7 @@ function makeWeapon(id){
   const light=new THREE.PointLight(0xff8725,0,1.5);
   light.position.set(0,.13,-.64);
   root.add(light);
-  return {root,grip,ammo,bolt,flash,light,needle};
+  return {root,grip,ammo,bolt,flash,light,needle,rotary};
 }
 const weapons3D=player.weapons.map((_,id)=>makeWeapon(id));
 function renderWeapon(){
@@ -131,7 +156,7 @@ function renderWeapon(){
   weapons3D.forEach((model,i)=>model.root.visible=i===id && !scoped());
   const {root,grip,ammo,bolt,flash,light}=weapons3D[id];
   const age=player.shotAge;
-  const kick=[1,2.1,.32,2.45,.62,1.8][id]*Math.exp(-age*(id===1?10:21));
+  const kick=[1,2.1,.32,2.45,.62,1.8,.47,.9,1.1][id]*Math.exp(-age*(id===1?10:21));
   const progress=1-player.reloadTime/player.weapons[id].reloadTime;
   const tilt=Math.sin(Math.PI*progress);
   const swap=(player.equip/.25)**2;
@@ -154,7 +179,9 @@ function renderWeapon(){
     weapons3D[id].needle.rotation.z=tank.unlimited ? -2.2 : 2.2-4.4*tank.ammo/tank.magSize;
     flash.material.color.setHex(0x82dcff);
   }
-  flash.visible=muzzleFlash>0;
+  if(id===6 && age<.12) weapons3D[id].rotary.rotation.z=timeNow*.023;
+  if(id===8){flash.material.color.setHex(0x72ecff);light.color.setHex(0x38ddff);}
+  flash.visible=id!==7 && muzzleFlash>0;
   if(id===2) flash.scale.set(.03,.03,.09);
   else flash.scale.set(.065,.065,.13);
   flash.rotation.z=age*80;
