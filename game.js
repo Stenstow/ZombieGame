@@ -1015,6 +1015,8 @@ function drawMinimap() {
   ctx.arc(x + player.x*sx,y + player.y*sy,24,yaw-.8,yaw+.8);
   ctx.fillStyle = "#62ffdb88";
   ctx.fill();
+  ctx.fillStyle = "#55fff0";
+  ctx.fillRect(x+guard.x*sx-1.5,y+guard.y*sy-1.5,3,3);
   ctx.fillStyle = "#f5f7ff";
   ctx.fillRect(x + player.x * sx - 2, y + player.y * sy - 2, 4, 4);
 }
@@ -1066,6 +1068,7 @@ function loop(ts) {
 
   if (playing && !gameOver) {
     updatePlayer(dt);
+    updateGuard(dt);
     updateBullets(dt);
     updateParticles(dt);
     updateMedipacks();
@@ -1083,6 +1086,7 @@ function loop(ts) {
   renderFPS();
   drawOverlay();
   drawMinimap();
+  guardStatus();
   if (gameOver) drawGameOver();
   updateStats();
 

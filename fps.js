@@ -102,12 +102,17 @@ function renderFPS(){
   }
   for(const b of bullets){
     if(b.type==='flame') continue;
+    if(b.type==='guard'){
+      box(actors,b.x,b.height,b.y,15,3,3,b.color,Math.atan2(b.vy,b.vx));
+      continue;
+    }
     const size=2;
     box(actors,b.x,b.height,b.y,size,size,size,b.color);
   }
   for(const p of particles) if(p.type==='blood') box(actors,p.x,32+p.life*30,p.y,3,4,3,0xb01927);
   actors.instanceMatrix.needsUpdate=true;
   if(actors.instanceColor) actors.instanceColor.needsUpdate=true;
+  drawGuard();
   renderFire();
   renderer.render(scene,view);
   renderWeapon();
