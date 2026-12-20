@@ -181,12 +181,12 @@ function look(dx,dy){
 }
 canvas.onpointerdown=e=>{
   if(gameOver || !playing || e.button!==0) return;
-  if(e.pointerType==='touch') return startLook(e);
+  if(e.pointerType==='touch' || (touchMode && !document.pointerLockElement)) return startLook(e);
   if(!document.pointerLockElement) canvas.requestPointerLock?.()?.catch(()=>{});
   else keys.Fire=true;
 };
 document.onmousemove=e=>{
-  if(playing && !gameOver && (document.pointerLockElement===canvas || (e.target===canvas && (!inLobby || e.buttons))))
+  if(!touchMode && playing && !gameOver && (document.pointerLockElement===canvas || (e.target===canvas && (!inLobby || e.buttons))))
     look(e.movementX,e.movementY);
 };
 // Mouse buttons can be held together. Pointerdown only reports the first.

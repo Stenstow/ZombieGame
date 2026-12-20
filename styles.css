@@ -183,3 +183,18 @@ body:not(.battle) #touchPanel :is(#heli,#zoom,#load),.battle #touchPanel #quickM
  #zoom {bottom:calc(var(--bottom) + 84px + 1.4 * var(--btn))}
  #load {bottom:calc(var(--bottom) + 94px + 2.4 * var(--btn))}
 }
+
+#tabletMode {
+  order:1;min-height:44px;padding:0 14px;border:1px solid #ffa851;
+  border-radius:9px;background:#30251d;color:#ffd8a4;font:bold 15px "Segoe UI",sans-serif;
+  touch-action:manipulation;cursor:pointer;
+}
+.hud {align-items:center;gap:8px}
+.tablet #tabletMode,body:not(.tablet) #desktopMode {display:none}
+body:not(.tablet) .hud {flex-wrap:wrap}
+body:not(.tablet) #game {max-height:calc(100vh - 100px)}
+@media(max-width:900px){
+  body:not(.tablet) .hud {font-size:12px}
+  body:not(.tablet) .hint {display:none}
+  body:not(.tablet) #tabletMode {order:0}
+}

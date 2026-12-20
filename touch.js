@@ -16,7 +16,7 @@ function fitRenderer(){
   renderer.setSize(Math.round(1100*factor),Math.round(620*factor),false);
 }
 function enableTouch(){
-  if(document.body.classList.contains('tablet')) return;
+  if(touchMode && document.body.classList.contains('tablet')) return;
   document.body.classList.add('tablet');
   touchMode=true;
   pauseTouch.hidden=!playing;
@@ -48,7 +48,8 @@ function moveStick(e){
 function track(e,key){
   if(!playing || gameOver || [...held.values()].some(p=>p.key===key)) return false;
   e.preventDefault();
-  e.currentTarget.setPointerCapture(e.pointerId);
+  // Window listeners also handle devices that cannot capture this pointer.
+  try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
   held.set(e.pointerId,{key,x:e.clientX,y:e.clientY,el:e.currentTarget});
   e.currentTarget.classList.add('held');
   return true;
@@ -104,11 +105,36 @@ function resetTouch(){
 }
 for(const type of ['pointerup','pointercancel','lostpointercapture'])
   window.addEventListener(type,e=>releaseTouch(e.pointerId),true);
-window.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')enableTouch();},true);
+// Chrome's desktop-site mode may report a fine primary pointer.
+const modeURL=new URL(location.href);
+function setMode(enabled){
+  modeURL.searchParams.set('touch',enabled?'1':'0');
+  try { history.replaceState(null,'',modeURL); } catch {}
+  if(enabled){
+    enableTouch();
+  }else{
+    resetTouch();
+    touchMode=false;
+    document.body.classList.remove('tablet');
+    pauseTouch.hidden=true;
+    fitRenderer();
+  }
+}
+document.getElementById('tabletMode').onclick=()=>setMode(true);
+document.getElementById('desktopMode').onclick=()=>setMode(false);
+function detectFinger(e){
+  if(modeURL.searchParams.get('touch')==='0' || touchMode)return;
+  if(e.type==='touchstart'||e.pointerType==='touch')enableTouch();
+}
+window.addEventListener('pointerdown',detectFinger,true);
+window.addEventListener('touchstart',detectFinger,{capture:true,passive:true});
 window.addEventListener('resize',()=>{resetTouch();fitRenderer();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden) pause();});
 panel.oncontextmenu=e=>e.preventDefault();
-if(matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints>1)enableTouch();
+const requestedMode=modeURL.searchParams.get('touch');
+const hasTouch=navigator.maxTouchPoints>0 || matchMedia('(any-pointer: coarse)').matches ||
+  matchMedia('(pointer: coarse)').matches || /Android|iPad|iPhone/i.test(navigator.userAgent);
+if(requestedMode==='1' || (requestedMode!=='0' && hasTouch))enableTouch();
 function drawTouchOverlay(){
   const w=player.weapons[player.currentWeapon];
   const ammo=player.reloadTime>0?'Lädt '+player.reloadTime.toFixed(1)+' s':

@@ -90,7 +90,6 @@ function begin(){
   pauseTouch.hidden=!touchMode;
   if(!touchMode) canvas.requestPointerLock?.()?.catch(()=>{});
 }
-menu.onpointerdown=e=>{if(e.pointerType==='touch') touchMode=true;};
 skinButton.onclick=()=>{cycleFinish();previews();};
 startButton.onclick=begin;
 pauseTouch.onclick=pause;

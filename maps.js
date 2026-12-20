@@ -110,7 +110,6 @@ worldButton.onclick=()=>{
   if(inLobby)openMaps();
   else if(confirm('Runde beenden und zur Lobby zurückkehren?'))location.reload();
 };
-mapsDialog.onpointerdown=e=>{if(e.pointerType==='touch') touchMode=true;};
 mapsDialog.oncancel=e=>{e.preventDefault();dismissMaps();};
 document.getElementById('back').onclick=dismissMaps;
 window.addEventListener('keydown',e=>{

@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Zombie Siege</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=tablet2" />
 </head>
 
 <body>
@@ -23,7 +23,7 @@
       <div id="kitHelp"></div>
       <div id="slots"></div>
       <footer>
-        <button id="worldButton">Maps</button><button id="skin"></button>
+        <button id="desktopMode">Maus &amp; Tastatur</button><button id="worldButton">Maps</button><button id="skin"></button>
         <button id="start">Spiel starten →</button>
       </footer>
       <p>1–5 auswählen · V Skin wechseln · Enter zurück · Esc Menü</p>
@@ -32,6 +32,7 @@
   <button id="pauseTouch" hidden>Menü</button>
   <div class="hud">
     <div>Zombie Siege</div>
+    <button id="tabletMode" type="button">Touch einschalten</button>
     <div id="stats">Leben: 200 | Wave: 1 | Zombies: 0 | Score: 0</div>
   </div>
   <canvas id="game" width="1100" height="620"></canvas>
@@ -51,16 +52,16 @@
   </div>
 
   <script src="build/three.min.js"></script>
-  <script src="game.js"></script>
-  <script src="surfaces.js"></script>
-  <script src="fps.js"></script>
-  <script src="fire.js"></script>
-  <script src="weapon.js"></script>
-  <script src="menu.js"></script>
-  <script src="guard.js"></script>
-  <script src="maps.js"></script>
-  <script src="lobby.js"></script>
-  <script src="touch.js"></script>
+  <script src="game.js?v=tablet2"></script>
+  <script src="surfaces.js?v=tablet2"></script>
+  <script src="fps.js?v=tablet2"></script>
+  <script src="fire.js?v=tablet2"></script>
+  <script src="weapon.js?v=tablet2"></script>
+  <script src="menu.js?v=tablet2"></script>
+  <script src="guard.js?v=tablet2"></script>
+  <script src="maps.js?v=tablet2"></script>
+  <script src="lobby.js?v=tablet2"></script>
+  <script src="touch.js?v=tablet2"></script>
 </body>
 
 </html>
