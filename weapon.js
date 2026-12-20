@@ -3,13 +3,34 @@ const hands = new THREE.Scene();
 const lens = new THREE.PerspectiveCamera(58, 1100/620, .01, 4);
 hands.add(new THREE.HemisphereLight(0xf1f7ff,0x927360,1.6),sun.clone());
 const steel=0x394552, charcoal=0x171c24, brass=0xe79435;
+const finishes=[
+  {name:'Original'},
+  {name:'Polarlicht',body:0x153254,trim:0x39ffdc,rail:0x829ccf},
+  {name:'Glut',body:0x492237,trim:0xff5026,rail:0xfba734},
+  {name:'Orchidee',body:0x633c95,trim:0xff86ee,rail:0xa6dcff}
+];
+let finishIndex=0;
+function cycleFinish(){
+  finishIndex=(finishIndex+1)%finishes.length;
+  const finish=finishes[finishIndex];
+  for(const {root} of weapons3D) root.traverse(mesh=>{
+    const {region,original}=mesh.userData;
+    if(!region) return;
+    mesh.material.color.set(finish[region] ?? original);
+    mesh.material.emissive.set(region==='trim' && finishIndex ? finish.trim : 0);
+    mesh.material.emissiveIntensity=.33;
+  });
+}
+function scoped(){return player.currentWeapon===3 && player.zoom>.82;}
 function makeWeapon(id){
   const root=new THREE.Group();
   hands.add(root);
-  const accent=[0x298879,0x984724,0xe57b21][id];
+  const accent=[0x298879,0x984724,0xe57b21,0x628656,0x159ab6,0xb78c46][id];
   function part(parent,x,y,z,w,h,d,color,round=false){
     const geometry=round ? new THREE.CylinderGeometry(.5,.5,1,16).rotateX(Math.PI/2) : cube;
     const mesh=new THREE.Mesh(geometry,new THREE.MeshPhongMaterial({color,shininess:32}));
+    const region=color===accent?'trim':color===steel?'body':color===charcoal?'rail':null;
+    mesh.userData={region,original:color};
     mesh.position.set(x,y,z);
     mesh.scale.set(w,h,d);
     parent.add(mesh);
@@ -49,22 +70,48 @@ function makeWeapon(id){
     part(ammo,0,-.149,-.095,.085,.21,.12,charcoal);
     part(ammo,0,-.225,-.095,.09,.032,.124,accent);
   }
+  if(id===3){
+    part(root,0,.153,-.09,.127,.127,.39,charcoal,true);
+    for(const z of [-.26,.09]) part(root,0,.153,z,.15,.15,.05,accent,true);
+    part(root,0,.153,.119,.118,.118,.01,0x154c66,true);
+    part(root,0,.22,-.11,.069,.065,.068,steel);
+    part(root,0,0,-.87,.061,.061,.32,charcoal,true);
+    part(root,0,0,-1.03,.096,.096,.15,accent,true);
+
+  }else if(id===4){
+    root.scale.set(.84,.86,.73);
+    part(root,0,0,-.64,.112,.112,.31,charcoal,true);
+    for(let j=0;j<4;j++) part(root,0,0,-.56-j*.055,.117,.117,.018,accent,true);
+    for(const side of [-1,1]) part(root,side*.054,.062,-.06,.015,.017,.32,accent);
+  }else if(id===5){
+    root.scale.set(.86,.87,.68);
+    grip.visible=false;
+    ammo.clear();
+    part(ammo,0,0,.015,.198,.198,.204,steel,true);
+    for(let j=0;j<6;j++){
+      const a=j*Math.PI/3;
+      part(ammo,.082*Math.cos(a),.082*Math.sin(a),.015,.046,.046,.176,accent,true);
+    }
+    part(root,0,.038,-.45,.08,.057,.43,steel);
+    part(root,0,-.167,.127,.106,.29,.14,accent).rotation.x=-.32;
+    part(root,0,-.18,.17,.128,.162,.14,0x293135);
+  }
   const bolt=part(root,-.075,.036,-.12,.042,.03,.083,charcoal);
   const flash=new THREE.Mesh(new THREE.OctahedronGeometry(1),new THREE.MeshBasicMaterial({color:0xffc14a}));
   root.add(flash);
-  flash.position.z=-.84;
+  flash.position.z=id===3 ? -1.15 : -.84;
   const light=new THREE.PointLight(0xff8725,0,1.5);
   light.position.set(0,.13,-.64);
   root.add(light);
   return {root,grip,ammo,bolt,flash,light};
 }
-const weapons3D=[0,1,2].map(makeWeapon);
+const weapons3D=player.weapons.map((_,id)=>makeWeapon(id));
 function renderWeapon(){
   const id=player.currentWeapon;
-  weapons3D.forEach((model,i)=>model.root.visible=i===id);
+  weapons3D.forEach((model,i)=>model.root.visible=i===id && !scoped());
   const {root,grip,ammo,bolt,flash,light}=weapons3D[id];
   const age=player.shotAge;
-  const kick=[1,2.1,.32][id]*Math.exp(-age*(id===1?10:21));
+  const kick=[1,2.1,.32,2.45,.62,1.8][id]*Math.exp(-age*(id===1?10:21));
   const progress=1-player.reloadTime/player.weapons[id].reloadTime;
   const tilt=Math.sin(Math.PI*progress);
   const swap=(player.equip/.25)**2;
@@ -78,7 +125,8 @@ function renderWeapon(){
   root.rotation.set(.057*kick+.23*tilt-.48*swap, .105*hip+.29*tilt, -.42*slide-.95*tilt+.026*bob*Math.sin(player.stride));
   const extract=Math.sin(Math.PI*clamp((progress-.17)/.63,0,1));
   ammo.position.set(-.09*extract,-.24*extract,.06*extract);
-  ammo.rotation.z=-.35*extract;
+  ammo.rotation.z=id===5 ? (6-player.weapons[id].ammo)*Math.PI/3 : -.35*extract;
+  if(id===5) ammo.position.set(-.17*extract,0,0);
   grip.position.set(-.04*extract,-.13*extract,.145*pump+.27*extract);
   bolt.position.z=-.12+.13*(id===1?pump:kick)+.15*Math.sin(Math.PI*clamp((progress-.76)/.19,0,1));
   flash.visible=muzzleFlash>0;

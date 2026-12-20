@@ -40,7 +40,10 @@ const player = {
   weapons: [
     { name: "Gewehr", ammo: 30, magSize: 30, reserveAmmo: Infinity, maxReserve: Infinity, reloadTime: 1.5, fireCooldown: 0.1, speed: 860, spread: 0.08, pellets: 1, damage: 0.5, r: 4, type: "bullet", color: "#ffef9d" },
     { name: "Schrotflinte", ammo: 8, magSize: 8, reserveAmmo: 64, maxReserve: 128, reloadTime: 1.5, fireCooldown: 0.8, speed: 700, spread: 0.35, pellets: 10, damage: 1, r: 3, type: "bullet", color: "#f3c153" },
-    { name: "Flammenwerfer", ammo: 150, magSize: 150, reserveAmmo: 600, maxReserve: 1200, reloadTime: 2.8, fireCooldown: 0.04, speed: 450, spread: 0.3, pellets: 1, damage: 0.4, r: 10, type: "flame", color: "#ff5000" }
+    { name: "Flammenwerfer", ammo: 150, magSize: 150, reserveAmmo: 600, maxReserve: 1200, reloadTime: 2.8, fireCooldown: 0.04, speed: 450, spread: 0.3, pellets: 1, damage: 0.4, r: 10, type: "flame", color: "#ff5000" },
+    { name: "Sniper", ammo: 5, magSize: 5, reserveAmmo: 45, maxReserve: 90, reloadTime: 2.1, fireCooldown: .94, speed: 2000, spread: .035, pellets: 1, damage: 8, r: 4, type: "bullet", color: "#fff9d5" },
+    { name: "MP", ammo: 42, magSize: 42, reserveAmmo: 420, maxReserve: 840, reloadTime: 1.15, fireCooldown: .055, speed: 780, spread: .135, pellets: 1, damage: .42, r: 3, type: "bullet", color: "#81ffed" },
+    { name: "Revolver", ammo: 6, magSize: 6, reserveAmmo: 90, maxReserve: 180, reloadTime: 1.7, fireCooldown: .39, speed: 1100, spread: .025, pellets: 1, damage: 2.5, r: 5, type: "bullet", color: "#ffc66a" }
   ]
 };
 
@@ -407,7 +410,7 @@ function fire() {
   }
 
   for (let i = 0; i < w.pellets; i++) {
-    const spread = (Math.random() - 0.5) * w.spread * (1 - player.zoom * 0.5);
+    const spread = (Math.random() - 0.5) * w.spread * (1 - player.zoom * (player.currentWeapon === 3 ? .98 : .5));
     const c = Math.cos(spread);
     const s = Math.sin(spread);
     const sx = player.dirX * c - player.dirY * s;
@@ -419,7 +422,7 @@ function fire() {
     bullets.push({
       x: player.x, height: player.height, rise: Math.tan(pitch) * varSpeed,
       y: player.y,
-      vx: sx * varSpeed,
+      fast: varSpeed > 1200, vx: sx * varSpeed,
       vy: sy * varSpeed,
       life: w.type === "flame" ? (0.35 + Math.random() * 0.1) : 0.95,
       r: w.type === "flame" ? (8 + Math.random() * 6) : w.r,
@@ -443,9 +446,8 @@ window.addEventListener("keydown", (e) => {
     keys.R = true;
     e.preventDefault();
   }
-  if (e.key === "1") switchWeapon(0);
-  if (e.key === "2") switchWeapon(1);
-  if (e.key === "3") switchWeapon(2);
+  if (/^[1-6]$/.test(e.key)) switchWeapon(Number(e.key)-1);
+  if (e.code === "KeyV" && !e.repeat) cycleFinish();
   if (e.key === "h" || e.key === "H") callHelicopter();
 
   if ((e.key === "n" || e.key === "N") && gameOver) {
@@ -503,7 +505,7 @@ document.querySelectorAll(".mob-btn").forEach((btn) => {
   btn.addEventListener("mouseleave", release);
 });
 
-const slideDuration = 0.78;
+const slideDuration = 0.89;
 function updatePlayer(dt) {
   muzzleFlash = Math.max(0, muzzleFlash - dt);
   const forward = Number(keys.W || keys.ArrowUp) - Number(keys.S || keys.ArrowDown);
@@ -517,7 +519,7 @@ function updatePlayer(dt) {
   player.slideCooldown = Math.max(0, player.slideCooldown - dt);
   if (keys.slideTap && moving && !player.lift && !player.slideCooldown) {
     player.slide = slideDuration;
-    player.slideBoost = sprinting ? 2.9 : 2.15;
+    player.slideBoost = sprinting ? 3.35 : 2.5;
     player.slideCooldown = 1;
     player.slideX = mx;
     player.slideY = my;
@@ -581,11 +583,16 @@ function updatePlayer(dt) {
   }
 }
 
-function updateBullets(dt) {
-  const obstacles = cityObstacles;
-
+function updateBullets(dt, fastOnly = false) {
+  // Bound travel per collision check for high-speed rounds.
+  const split = !fastOnly && dt > .011 && bullets.some(b => b.fast);
+  if (split) {
+    const steps = Math.ceil(dt/.01);
+    for (let n=0; n<steps; n++) updateBullets(dt/steps, true);
+  }
   for (let i = bullets.length - 1; i >= 0; i--) {
     const b = bullets[i];
+    if (fastOnly ? !b.fast : split && b.fast) continue;
     b.x += b.vx * dt;
     b.y += b.vy * dt;
     b.height += b.rise * dt;

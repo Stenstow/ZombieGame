@@ -78,7 +78,7 @@ function monster(z,kind,r){
 
 function renderFPS(){
   view.position.set(player.x,player.height,player.y);
-  view.fov = 68 - 22 * player.zoom + 8 * player.lean * (1-player.zoom);
+  view.fov = 68 - (player.currentWeapon===3 ? 49 : 22) * player.zoom + 8 * player.lean * (1-player.zoom);
   view.updateProjectionMatrix();
   view.rotation.set(pitch,-yaw-Math.PI/2,-.07*player.lean*(1-player.zoom),'YXZ');
   actors.count=0;
@@ -113,7 +113,30 @@ function renderFPS(){
 
 function drawGun(){
   ctx.save();
+  ctx.font='bold 15px Segoe UI';
+  ctx.textAlign='right';
+  ctx.fillStyle='#101722d8';
+  ctx.fillRect(850,540,234,24);
+  ctx.fillStyle='#fff';
+  ctx.fillText('V  ·  '+finishes[finishIndex].name+'    /    '+(player.currentWeapon+1)+' von 6',1073,557);
   ctx.translate(550,310);
+  if (scoped()) {
+    ctx.beginPath();
+    ctx.rect(-550,-310,1100,620);
+    ctx.arc(0,0,276,0,Math.PI*2);
+    ctx.fillStyle='#070a10ed';
+    ctx.fill('evenodd');
+    ctx.fillStyle='#141922';
+    for(let i=0;i<4;i++){
+      ctx.rotate(Math.PI/2);
+      ctx.fillRect(4,-1,272,2);
+      for(let r=40;r<=240;r+=40) ctx.fillRect(r,-6,2,12);
+    }
+    ctx.fillStyle='#ff392b';
+    ctx.fillRect(-2,-2,4,4);
+    ctx.restore();
+    return;
+  }
   ctx.shadowColor='black';
   ctx.shadowBlur=4;
   ctx.fillStyle='white';
@@ -141,7 +164,7 @@ function pause(){
   for(const k in keys) keys[k]=false;
 }
 function look(dx,dy){
-  const sensitivity=.0025*(1-.45*player.zoom);
+  const sensitivity=.0025*(1-(player.currentWeapon===3 ? .76 : .45)*player.zoom);
   yaw+=dx*sensitivity;
   pitch=clamp(pitch-dy*sensitivity,-1.22,1.22);
   player.dirX=Math.cos(yaw);
