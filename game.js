@@ -23,7 +23,7 @@ const player = {
   y: 2010,
   r: 18,
   height: 52, lift: 0, verticalSpeed: 0, zoom: 0,
-  slide: 0, slideCooldown: 0, wasLow: false, wasJump: false,
+  slide: 0, slideCooldown: 0,  wasJump: false,
   baseSpeed: 230,
   sprintBoost: 1.65,
   stamina: 100,
@@ -35,7 +35,7 @@ const player = {
   hitCooldown: 0,
   fireCooldown: 0,
   reloadTime: 0,
-  barrelSpin: 0,
+  shotAge: 1, equip: 0, stride: 0, gait: 0, lean: 0, stance: 52,
   currentWeapon: 0,
   weapons: [
     { name: "Gewehr", ammo: 30, magSize: 30, reserveAmmo: Infinity, maxReserve: Infinity, reloadTime: 1.5, fireCooldown: 0.1, speed: 860, spread: 0.08, pellets: 1, damage: 0.5, r: 4, type: "bullet", color: "#ffef9d" },
@@ -367,6 +367,9 @@ function maybeStartNextWave(dt) {
 function switchWeapon(index) {
   if (index >= 0 && index < player.weapons.length && player.currentWeapon !== index) {
     player.currentWeapon = index;
+    player.equip = 0.25;
+    player.shotAge = 1;
+    muzzleFlash = 0;
     player.reloadTime = 0;
     player.fireCooldown = 0.25; // short delay after switching
   }
@@ -390,7 +393,7 @@ function fire() {
   player.fireCooldown = w.fireCooldown;
   w.ammo -= 1;
   muzzleFlash = w.type === "flame" ? 0.02 : 0.06;
-  player.barrelSpin += 0.1;
+  player.shotAge = 0;
 
   if (w.type !== "flame") {
     particles.push({
@@ -500,7 +503,9 @@ document.querySelectorAll(".mob-btn").forEach((btn) => {
   btn.addEventListener("mouseleave", release);
 });
 
+const slideDuration = 0.78;
 function updatePlayer(dt) {
+  muzzleFlash = Math.max(0, muzzleFlash - dt);
   const forward = Number(keys.W || keys.ArrowUp) - Number(keys.S || keys.ArrowDown);
   const right = Number(keys.D || keys.ArrowRight) - Number(keys.A || keys.ArrowLeft);
   let {x: mx, y: my} = normalize(forward * player.dirX - right * player.dirY,
@@ -510,13 +515,14 @@ function updatePlayer(dt) {
   player.zoom += (Number(aim) - player.zoom) * (1 - Math.exp(-18 * dt));
   const sprinting = moving && keys.Shift && !aim && player.stamina > 1;
   player.slideCooldown = Math.max(0, player.slideCooldown - dt);
-  if (keys.C && !player.wasLow && sprinting && !player.lift && !player.slideCooldown) {
-    player.slide = 0.55;
+  if (keys.slideTap && moving && !player.lift && !player.slideCooldown) {
+    player.slide = slideDuration;
+    player.slideBoost = sprinting ? 2.9 : 2.15;
     player.slideCooldown = 1;
     player.slideX = mx;
     player.slideY = my;
   }
-  player.wasLow = keys.C;
+  keys.slideTap = false;
   if (keys.Space && !player.wasJump && !player.lift) {
     player.verticalSpeed = 260;
     player.slide = 0;
@@ -527,12 +533,19 @@ function updatePlayer(dt) {
   if (!player.lift) player.verticalSpeed = 0;
   player.slide = Math.max(0, player.slide - dt);
   const low = !player.lift && (keys.C || player.slide > 0);
-  player.height = (low ? 32 : 52) + player.lift;
+  const sliding = player.slide > 0;
+  const damp = 1 - Math.exp(-16 * dt);
+  player.lean += (Number(sliding) - player.lean) * damp;
+  player.stance += ((sliding ? 23 : low ? 32 : 52) - player.stance) * damp;
+  player.height = player.stance + player.lift;
+  player.stride += dt * (sprinting ? 15 : 10);
+  const gait = moving && !sliding && !player.lift ? (sprinting ? 1.5 : 0.8) : 0;
+  player.gait += (gait - player.gait) * damp;
   let speed = player.baseSpeed * (low ? 0.48 : aim ? 0.68 : sprinting ? player.sprintBoost : 1);
   if (player.slide > 0) {
     mx = player.slideX;
     my = player.slideY;
-    speed = player.baseSpeed * (0.6 + 3 * player.slide);
+    speed = player.baseSpeed * (0.65 + (player.slideBoost - 0.65) * player.slide / slideDuration);
   }
 
   if (sprinting && (!low || player.slide)) player.stamina = clamp(player.stamina - 35 * dt, 0, player.maxStamina);
@@ -541,16 +554,19 @@ function updatePlayer(dt) {
   if (moving || player.slide > 0) {
     const nx = player.x + mx * speed * dt;
     const ny = player.y + my * speed * dt;
+    const oldX = player.x, oldY = player.y;
     obstaclePush(player, nx, ny, player.r);
+    if (sliding && Math.hypot(player.x-oldX, player.y-oldY) < speed*dt*0.25) player.slide = 0;
   }
 
+  player.shotAge += dt;
+  player.equip = Math.max(0, player.equip - dt);
   if (keys.Fire) fire();
   if (keys.R) reload();
 
   if (player.fireCooldown > 0) player.fireCooldown -= dt;
   if (player.hitCooldown > 0) player.hitCooldown -= dt;
-  if (muzzleFlash > 0) muzzleFlash -= dt;
-  if (player.barrelSpin > 0) player.barrelSpin = Math.max(0, player.barrelSpin - dt * 5.5);
+
 
   if (player.reloadTime > 0) {
     player.reloadTime -= dt;

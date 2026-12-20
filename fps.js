@@ -78,9 +78,9 @@ function monster(z,kind,r){
 
 function renderFPS(){
   view.position.set(player.x,player.height,player.y);
-  view.fov = 68 - 22 * player.zoom;
+  view.fov = 68 - 22 * player.zoom + 8 * player.lean * (1-player.zoom);
   view.updateProjectionMatrix();
-  view.rotation.set(pitch,-yaw-Math.PI/2,0,'YXZ');
+  view.rotation.set(pitch,-yaw-Math.PI/2,-.07*player.lean*(1-player.zoom),'YXZ');
   actors.count=0;
   for(const z of zombies)
     if(z.alive && Math.hypot(z.x-player.x,z.y-player.y)<1800) monster(z,z.type,z.r);
@@ -106,37 +106,12 @@ function renderFPS(){
   actors.instanceMatrix.needsUpdate=true;
   if(actors.instanceColor) actors.instanceColor.needsUpdate=true;
   renderer.render(scene,view);
+  renderWeapon();
   ctx.drawImage(renderer.domElement,0,0);
   drawGun();
 }
 
 function drawGun(){
-  const id=player.currentWeapon;
-  ctx.save();
-  ctx.translate(620-70*player.zoom,410-53*player.zoom+(player.reloadTime>0?135:0)+player.barrelSpin*95);
-  ctx.rotate(-.62*(1-player.zoom));
-  if(muzzleFlash>0){
-    ctx.fillStyle='#ffb029';
-    ctx.beginPath();
-    for(let i=0;i<16;i++){
-      const radius=i%2?18:65;
-      ctx.lineTo(radius*Math.cos(i*Math.PI/8),radius*Math.sin(i*Math.PI/8));
-    }
-    ctx.fill();
-  }
-  const metal=ctx.createLinearGradient(-44,0,44,0);
-  ['#11161b','#606971','#343944','#141820'].forEach((c,i)=>metal.addColorStop(i/3,c));
-  ctx.fillStyle=metal;
-  ctx.fillRect(-17,0,34,110);
-  ctx.fillRect(-44,86,88,310);
-  ctx.fillStyle=['#23282f','#905234','#dc6b23'][id];
-  ctx.fillRect(-33,45,66,76);
-  ctx.fillStyle='#141921';
-  for(let i=0;i<6;i++) ctx.fillRect(-28,49+i*12,56,5);
-  ctx.fillRect(-20,124,40,102);
-  ctx.fillStyle='#73ffda';
-  ctx.fillRect(-4,133,8,6);
-  ctx.restore();
   ctx.save();
   ctx.translate(550,310);
   ctx.shadowColor='black';
@@ -218,6 +193,6 @@ document.onpointerlockchange=()=>{if(!document.pointerLockElement) pause();};
 window.onblur=pause;
 window.onkeydown=window.onkeyup=e=>{
   if(/^Key[WASDCE]$/.test(e.code)) keys[e.code[3]]=e.type==='keydown';
+  if(e.code==='KeyC' && e.type==='keydown' && !e.repeat && playing) keys.slideTap=true;
   if(e.code==='Escape') pause();
 };
-requestAnimationFrame(loop);
