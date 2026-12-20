@@ -1048,6 +1048,7 @@ let prev = performance.now();
 function loop(ts) {
   const dt = Math.min((ts - prev) / 1000, 0.033);
   prev = ts;
+  if (!playing && !gameOver) { requestAnimationFrame(loop); return; }
   timeNow = ts;
 
   if (playing && !gameOver) {
@@ -1071,7 +1072,7 @@ function loop(ts) {
   drawMinimap();
   if (gameOver) drawGameOver();
   updateStats();
-  if (!playing && !gameOver) drawStart();
+
 
   requestAnimationFrame(loop);
 }

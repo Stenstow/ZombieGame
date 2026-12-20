@@ -127,3 +127,41 @@ body {
 body {background:#10151b;align-content:center}
 .hud div:first-child {color:#ffb45e}
 @media(pointer:coarse){.mobile-controls{display:flex}.hint{display:none}}
+
+#menu:not([hidden]) {
+  position:fixed; inset:0; z-index:200; overflow:auto; display:flex;
+  background:radial-gradient(ellipse at 80% 0%,#42271e,transparent 54%),linear-gradient(135deg,#192630,#090e13);
+}
+.armory {width:min(94vw,920px); margin:auto; padding:20px 0}
+.armory header,.armory footer,.slotline {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.armory h1 {margin:0; font:italic 950 clamp(26px,5vw,54px)/1 'Arial Black',sans-serif;letter-spacing:-.05em}
+.armory em,#phase {color:#ffad57}
+#phase {font:bold 12px monospace;letter-spacing:2px}
+.armory h2 {font-size:18px;margin:22px 0 12px}
+#slots {display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.armory button,#pauseTouch {font:700 16px 'Segoe UI',sans-serif;cursor:pointer;border-radius:8px;border:1px solid #465360;color:#f3f6fa;background:#18232c;padding:12px}
+.armory button:hover {border-color:#ffa851}
+.armory button[aria-pressed=true] {border-color:#ffa851;box-shadow:inset 0 0 0 1px #ffa851;background:#30251d}
+.slotline b {font:700 13px monospace;color:#ffb566}
+.armory canvas {width:100%;display:block;margin:7px 0;border-radius:4px}
+.armory small,.armory p {font-size:13px;color:#b8c7d3;font-weight:400}
+.armory p {text-align:center;margin:12px 0 0}
+.armory footer {margin-top:18px}
+#start {background:#ffac55;color:#16100b;border-color:transparent;min-width:32%}
+#start:hover {background:#ffcb8d}
+#pauseTouch {position:fixed;top:4px;left:4px;z-index:110;padding:6px}
+@media(max-width:680px){
+  #slots {grid-template-columns:repeat(2,1fr);gap:6px}
+  .armory button {font-size:14px;padding:7px}
+  .armory small {font-size:11px}
+  #phase {font-size:10px}
+  .armory p {display:none}
+}
+@media(max-height:510px) and (orientation:landscape){
+  .armory {width:94vw;padding:5px 0}
+  .armory h1 {font-size:22px}
+  .armory p,.armory h2 {display:none}
+  .armory button {padding:4px;font-size:13px}
+  .armory canvas {width:auto;height:16vh;margin:2px auto;max-width:100%}
+  #slots,.armory footer {margin-top:6px;gap:5px}
+}

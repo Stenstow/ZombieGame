@@ -9,6 +9,19 @@
 </head>
 
 <body>
+  <main id="menu">
+    <section class="armory">
+      <header><h1>ZOMBIE <em>SIEGE</em></h1><span id="phase">HAUPTMENÜ</span></header>
+      <h2>Waffe auswählen</h2>
+      <div id="slots"></div>
+      <footer>
+        <button id="skin"></button>
+        <button id="start">Spiel starten →</button>
+      </footer>
+      <p>1–6 auswählen · V Skin wechseln · Enter starten · Esc Menü</p>
+    </section>
+  </main>
+  <button id="pauseTouch" hidden>Menü</button>
   <div class="hud">
     <div>Zombie Siege</div>
     <div id="stats">Leben: 100 | Wave: 1 | Zombies: 0 | Score: 0</div>
@@ -45,6 +58,7 @@
   <script src="fps.js"></script>
   <script src="fire.js"></script>
   <script src="weapon.js"></script>
+  <script src="menu.js"></script>
 </body>
 
 </html>

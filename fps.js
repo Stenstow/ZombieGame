@@ -148,22 +148,9 @@ function drawGun(){
   ctx.restore();
 }
 
-function drawStart(){
-  ctx.save();
-  ctx.fillStyle='#0a101ac9';
-  ctx.fillRect(0,218,1100,184);
-  ctx.textAlign='center';
-  ctx.fillStyle='#ffb45e';
-  ctx.font='900 52px Segoe UI';
-  ctx.fillText('ZOMBIE SIEGE',550,286);
-  ctx.fillStyle='white';
-  ctx.font='600 23px Segoe UI';
-  ctx.fillText('Klicken oder tippen zum Spielen',550,335);
-  ctx.font='18px Segoe UI';
-  ctx.fillText('Mit Maus oder Wischen umsehen',550,370);
-  ctx.restore();
-}
 function pause(){
+  if (!playing || gameOver) return;
+  openMenu();
   playing=false;
   for(const k in keys) keys[k]=false;
 }

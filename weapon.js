@@ -164,4 +164,3 @@ function renderWeapon(){
   renderer.render(hands,lens);
   renderer.autoClear=true;
 }
-requestAnimationFrame(loop);
