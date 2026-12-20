@@ -9,13 +9,19 @@
 </head>
 
 <body>
+  <dialog id="maps"><section class="armory">
+    <header><h1>MAP <em>WÄHLEN</em></h1><button id="back">Zur Lobby</button></header>
+    <h2>Wähle eine Welt zum Starten</h2>
+    <div id="worlds"></div>
+    <p>1–4 direkt starten · Esc zurück zur Lobby</p>
+  </section></dialog>
   <main id="menu" hidden>
     <section class="armory">
       <header><h1>ZOMBIE <em>SIEGE</em></h1><span id="phase">HAUPTMENÜ</span></header>
       <h2>Waffe auswählen</h2>
       <div id="slots"></div>
       <footer>
-        <button id="skin"></button>
+        <button id="worldButton">Maps</button><button id="skin"></button>
         <button id="start">Spiel starten →</button>
       </footer>
       <p>1–6 auswählen · V Skin wechseln · Enter zurück · Esc Menü</p>
@@ -60,6 +66,7 @@
   <script src="weapon.js"></script>
   <script src="menu.js"></script>
   <script src="guard.js"></script>
+  <script src="maps.js"></script>
   <script src="lobby.js"></script>
 </body>
 

@@ -61,9 +61,9 @@ const glass=surface(128,(c,n)=>{
   c.fillStyle='#282828';c.fillRect(61,0,6,n);c.fillRect(0,33,n,5);
   c.fillStyle='#bbb';c.fillRect(0,122,n,6);
 });
-function streetSurfaces(){
+function streetSurfaces(color){
   const road=new THREE.Mesh(new THREE.PlaneGeometry(5300,3300),
-    new THREE.MeshPhongMaterial({map:asphalt,color:0x606575,bumpMap:asphalt,bumpScale:.55}));
+    new THREE.MeshPhongMaterial({map:asphalt,color,bumpMap:asphalt,bumpScale:.55}));
   road.rotation.x=-Math.PI/2;road.position.set(2600,0,1600);
   scene.add(road);
 }

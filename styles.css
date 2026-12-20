@@ -165,3 +165,21 @@ body {background:#10151b;align-content:center}
   .armory canvas {width:auto;height:16vh;margin:2px auto;max-width:100%}
   #slots,.armory footer {margin-top:6px;gap:5px}
 }
+#maps {padding:0;border:1px solid #495768;border-radius:14px;background:#101821;color:white;max-width:98vw}
+#maps::backdrop {background:#060a11e8}
+#maps .armory {width:min(93vw,780px);padding:18px}
+#worlds {display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#worlds button {min-width:0;text-align:left}
+#worlds canvas {aspect-ratio:3/1}
+#worlds small {display:block}
+.armory footer {flex-wrap:wrap}
+@media(max-width:540px){
+ #maps .armory {padding:9px}
+ #worlds {gap:5px}
+ #worlds .slotline {font-size:13px;gap:3px}
+ #maps h1 {font-size:21px}
+}
+@media(max-height:510px) and (orientation:landscape){
+ #worlds {grid-template-columns:repeat(4,1fr)}
+ #worlds canvas {width:100%;height:auto}
+}

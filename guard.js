@@ -1,7 +1,10 @@
 // Escort drone. Coordinates use the same ground plane as the player.
 const guard={x:0,y:0,cooldown:0,angle:0,active:false,engaged:false};
-const walls=buildings.map(b=>new THREE.Box3(
+let walls=[];
+function buildSightWalls(){
+  walls=buildings.map(b=>new THREE.Box3(
   new THREE.Vector3(b.x,0,b.y),new THREE.Vector3(b.x+b.w,160,b.y+b.h)));
+}
 const sight=new THREE.Ray(), contact=new THREE.Vector3();
 function clearPath(a,b){
   sight.origin.set(a.x,46,a.y);

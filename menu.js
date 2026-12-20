@@ -49,6 +49,7 @@ function choose(i){
 function openMenu(){
   if(document.pointerLockElement) document.exitPointerLock();
   menu.hidden=false;
+  worldButton.textContent=inLobby?'Maps':'Runde verlassen';
   pauseTouch.hidden=true;
   document.getElementById('phase').textContent=inLobby?'WAFFENKAMMER':'PAUSE';
   startButton.textContent=inLobby?'Zur Lobby →':'Weiterspielen →';

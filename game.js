@@ -127,7 +127,6 @@ function generateCity() {
   }
 }
 
-generateCity();
 
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
@@ -1044,7 +1043,7 @@ function updateStats() {
   const alive = zombies.filter((z) => z.alive).length;
   const remaining = Math.max(waveTarget - waveSpawned, 0) + alive;
   const bossAlive = zombies.some((z) => z.alive && z.type === "boss") ? " | Boss: Ja" : "";
-  stats.textContent = `Leben: ${Math.round(player.health)} | Wave: ${wave} | Zombies: ${alive}/${remaining}${bossAlive} | Score: ${player.score}`;
+  stats.textContent = activeMap.name+" | "+`Leben: ${Math.round(player.health)} | Wave: ${wave} | Zombies: ${alive}/${remaining}${bossAlive} | Score: ${player.score}`;
 }
 
 function spawnPatrol(){

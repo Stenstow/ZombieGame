@@ -30,32 +30,43 @@ function box(mesh,x,h,y,w,t,d,color,angle=0){
   mesh.setMatrixAt(mesh.count,transform.matrix);
   mesh.setColorAt(mesh.count++,tint.set(color));
 }
-streetSurfaces();
-const bases=batch(64,new THREE.MeshLambertMaterial({map:concrete}));
-const panes=batch(8500,new THREE.MeshPhongMaterial({map:glass,shininess:75}));
-for(const b of buildings){
-  const {x,y,w,h,tone} = b, top = 160+tone*80;
-  facade(x,y,w,h,top,tone);
-  box(city,x+w/2,top,y+h/2,w+6,8,h+6,0x303542);
-  box(bases,x+w/2,22,y+h/2,w+2,44,h+2,0x666977);
-  for(let level=76;level<top;level+=50){
-    for(const face of [-1,1]){
-      for(let i=32;i<w-16;i+=60)
-        box(panes,x+i,level,y+h*(1+face)/2,31,26,3,Math.random()<.13?0xffb966:0x526d89);
-      for(let i=32;i<h-16;i+=60)
-        box(panes,x+w*(1+face)/2,level,y+i,3,26,31,Math.random()<.13?0xffb966:0x526d89);
+function buildWorld(theme){
+  streetSurfaces(theme.floor);
+  scene.background.set(theme.sky);
+  scene.fog.color.set(theme.sky);
+  sun.color.set(theme.sun);
+  const bases=batch(64,new THREE.MeshLambertMaterial({map:concrete}));
+  const panes=batch(8500,new THREE.MeshPhongMaterial({map:glass,shininess:75}));
+  for(const b of buildings){
+    const {x,y,w,h,tone} = b, top = 160+tone*80;
+    if(theme.kind!=='city'){
+      drawLandmark(b,top,theme);
+      continue;
+    }
+    facade(x,y,w,h,top,tone);
+    box(city,x+w/2,top,y+h/2,w+6,8,h+6,0x303542);
+    box(bases,x+w/2,22,y+h/2,w+2,44,h+2,0x666977);
+    for(let level=76;level<top;level+=50){
+      for(const face of [-1,1]){
+        for(let i=32;i<w-16;i+=60)
+          box(panes,x+i,level,y+h*(1+face)/2,31,26,3,Math.random()<.13?0xffb966:0x526d89);
+        for(let i=32;i<h-16;i+=60)
+          box(panes,x+w*(1+face)/2,level,y+i,3,26,31,Math.random()<.13?0xffb966:0x526d89);
+      }
     }
   }
-}
-for(let i=0;i<5;i++){
-  const y=[105,2010,1050,3050,3200][i];
-  for(let x=10;x<5200;x+=115) box(city,x,.1,y,62,.2,5,0xdca654);
-}
-for(let x=105;x<5200;x+=940)
-  for(let y=10;y<3200;y+=115) box(city,x,.1,y,5,.2,62,0xf0dab2);
-for(const edge of [0,1]){
-  box(city,2600,38,edge*3200,5200,76,5,0x666474);
-  box(city,edge*5200,38,1600,5,76,3200,0x666474);
+  if(theme.kind==="city"){
+  for(let i=0;i<5;i++){
+    const y=[105,2010,1050,3050,3200][i];
+    for(let x=10;x<5200;x+=115) box(city,x,.1,y,62,.2,5,0xdca654);
+  }
+  for(let x=105;x<5200;x+=940)
+    for(let y=10;y<3200;y+=115) box(city,x,.1,y,5,.2,62,0xf0dab2);
+  }
+  for(const edge of [0,1]){
+    box(city,2600,38,edge*3200,5200,76,5,0x666474);
+    box(city,edge*5200,38,1600,5,76,3200,0x666474);
+  }
 }
 
 function monster(z,kind,r){
