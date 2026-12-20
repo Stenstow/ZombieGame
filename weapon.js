@@ -151,7 +151,7 @@ function renderWeapon(){
   bolt.position.z=-.12+.13*(id===1?pump:kick)+.15*Math.sin(Math.PI*clamp((progress-.76)/.19,0,1));
   if(id===2){
     const tank=player.weapons[id];
-    weapons3D[id].needle.rotation.z=2.2-4.4*tank.ammo/tank.magSize;
+    weapons3D[id].needle.rotation.z=tank.unlimited ? -2.2 : 2.2-4.4*tank.ammo/tank.magSize;
     flash.material.color.setHex(0x82dcff);
   }
   flash.visible=muzzleFlash>0;

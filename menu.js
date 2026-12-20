@@ -14,7 +14,7 @@ portrait.position.z=3;
 const cards=player.weapons.map((w,i)=>{
   const button=document.createElement('button');
   button.innerHTML='<span class="slotline"><span>'+w.name+'</span><b>0'+(i+1)+'</b></span>'+
-    '<canvas width="512" height="192"></canvas><small>'+roles[i]+' · '+w.magSize+' pro Magazin</small>';
+    '<canvas width="512" height="192"></canvas><small>'+roles[i]+' · '+(w.unlimited?'∞ Munition':w.magSize+' pro Magazin')+'</small>';
   button.onclick=()=>choose(i);
   document.getElementById('slots').append(button);
   const source=weapons3D[i];

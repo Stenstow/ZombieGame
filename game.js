@@ -41,7 +41,7 @@ const player = {
   weapons: [
     { name: "Gewehr", ammo: 30, magSize: 30, reserveAmmo: Infinity, maxReserve: Infinity, reloadTime: 1.5, fireCooldown: 0.1, speed: 860, spread: 0.08, pellets: 1, damage: 0.5, r: 4, type: "bullet", color: "#ffef9d" },
     { name: "Schrotflinte", ammo: 8, magSize: 8, reserveAmmo: 64, maxReserve: 128, reloadTime: 1.5, fireCooldown: 0.8, speed: 700, spread: 0.35, pellets: 10, damage: 1, r: 3, type: "bullet", color: "#f3c153" },
-    { name: "Flammenwerfer", ammo: 150, magSize: 150, reserveAmmo: 600, maxReserve: 1200, reloadTime: 2.8, fireCooldown: 0.04, speed: 760, spread: 0.095, pellets: 1, damage: 0.4, r: 10, type: "flame", color: "#ff5000" },
+    { name: "Flammenwerfer", unlimited: true, ammo: Infinity, magSize: Infinity, reserveAmmo: Infinity, maxReserve: Infinity, reloadTime: 2.8, fireCooldown: 0.04, speed: 760, spread: 0.095, pellets: 1, damage: 0.4, r: 10, type: "flame", color: "#ff5000" },
     { name: "Sniper", ammo: 5, magSize: 5, reserveAmmo: 45, maxReserve: 90, reloadTime: 2.1, fireCooldown: .94, speed: 2000, spread: .035, pellets: 1, damage: 8, r: 4, type: "bullet", color: "#fff9d5" },
     { name: "MP", ammo: 42, magSize: 42, reserveAmmo: 420, maxReserve: 840, reloadTime: 1.15, fireCooldown: .055, speed: 780, spread: .135, pellets: 1, damage: .42, r: 3, type: "bullet", color: "#81ffed" },
     { name: "Revolver", ammo: 6, magSize: 6, reserveAmmo: 90, maxReserve: 180, reloadTime: 1.7, fireCooldown: .39, speed: 1100, spread: .025, pellets: 1, damage: 2.5, r: 5, type: "bullet", color: "#ffc66a" }
@@ -364,7 +364,6 @@ function maybeStartNextWave(dt) {
 
     player.weapons[0].reserveAmmo = clamp(player.weapons[0].reserveAmmo + 220, 0, player.weapons[0].maxReserve);
     player.weapons[1].reserveAmmo = clamp(player.weapons[1].reserveAmmo + 16, 0, player.weapons[1].maxReserve);
-    player.weapons[2].reserveAmmo = clamp(player.weapons[2].reserveAmmo + 150, 0, player.weapons[2].maxReserve);
   }
 }
 
@@ -381,7 +380,7 @@ function switchWeapon(index) {
 
 function reload() {
   const w = player.weapons[player.currentWeapon];
-  if (player.reloadTime > 0 || w.ammo === w.magSize || w.reserveAmmo <= 0) return;
+  if (w.unlimited || player.reloadTime > 0 || w.ammo === w.magSize || w.reserveAmmo <= 0) return;
   player.reloadTime = w.reloadTime;
 }
 
@@ -395,7 +394,7 @@ function fire() {
   }
 
   player.fireCooldown = w.fireCooldown;
-  w.ammo -= 1;
+  if (!w.unlimited) w.ammo -= 1;
   muzzleFlash = w.type === "flame" ? 0.075 : 0.06;
   player.shotAge = 0;
 
@@ -952,7 +951,7 @@ function drawOverlay() {
 
   const w = player.weapons[player.currentWeapon];
   let resText = w.reserveAmmo === Infinity ? "∞" : w.reserveAmmo;
-  const ammoText = player.reloadTime > 0
+  const ammoText = w.unlimited ? w.name + ": ∞" : player.reloadTime > 0
     ? `Nachladen... ${Math.ceil(player.reloadTime * 10) / 10}s`
     : `${w.name}: ${w.ammo}/${resText}`;
 
