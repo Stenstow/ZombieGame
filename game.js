@@ -67,13 +67,13 @@ let muzzleFlash = 0;
 let wave = 1;
 let waveDelay = 1.2;
 let timeNow = 0;
-const ZOMBIE_MULTIPLIER = 100;
-const MAX_ACTIVE_ZOMBIES = 260;
-const SPAWN_RATE = 55;
+const FINAL_WAVE = 50;
+let victory = false;
+let waveBanner = 0;
 let waveTarget = 0;
 let waveSpawned = 0;
 let spawnBudget = 0;
-let bossPending = false;
+let bossesLeft = 0;
 let totalKills = 0;
 
 const bullets = [];
@@ -233,82 +233,57 @@ function spawnMedipack(x, y) {
   });
 }
 
-function aliveByQuadrant() {
-  const q = [0, 0, 0, 0];
-  for (const z of zombies) {
-    if (!z.alive) continue;
-    const right = z.x >= world.width * 0.5 ? 1 : 0;
-    const bottom = z.y >= world.height * 0.5 ? 1 : 0;
-    q[bottom * 2 + right] += 1;
+// Prefer open approaches to prevent isolated enemies from blocking a wave.
+function approach(radius) {
+  let best = null, score = -Infinity;
+  const offset = Math.random()*Math.PI*2;
+  for (let i=0; i<48; i++) {
+    const a = offset+i*2.4;
+    const d = i<32 ? rand(525,840) : rand(300,520);
+    const x = player.x+Math.cos(a)*d, y = player.y+Math.sin(a)*d;
+    if (x<radius || y<radius || x>world.width-radius || y>world.height-radius) continue;
+    if (isInsideObstacle(x,y,radius)) continue;
+    const open = clearPath(player,{x,y});
+    const rank = (open?2000:0) + (d>=525?500:0) + Math.min(200,nearestAliveZombieDistance(x,y));
+    if(rank>score){score=rank;best={x,y};}
+    if(score>=2610) break;
   }
-  return q;
+  return best;
 }
 
 function spawnZombie(forcedType = null) {
-  const quadCounts = aliveByQuadrant();
-  let targetQuad = 0;
-  for (let i = 1; i < 4; i++) {
-    if (quadCounts[i] < quadCounts[targetQuad]) targetQuad = i;
-  }
-
-  const halfW = world.width * 0.5;
-  const halfH = world.height * 0.5;
-  const minX = targetQuad % 2 === 0 ? 40 : halfW + 20;
-  const maxX = targetQuad % 2 === 0 ? halfW - 20 : world.width - 40;
-  const minY = targetQuad < 2 ? 40 : halfH + 20;
-  const maxY = targetQuad < 2 ? halfH - 20 : world.height - 40;
-
-  const minPlayerDist = 520;
-  let bestX = rand(minX, maxX);
-  let bestY = rand(minY, maxY);
-  let bestScore = -Infinity;
-
-  for (let i = 0; i < 32; i++) {
-    const x = rand(minX, maxX);
-    const y = rand(minY, maxY);
-    const dPlayer = Math.hypot(x - player.x, y - player.y);
-    if (dPlayer < minPlayerDist) continue;
-    if (isInsideObstacle(x, y, 18)) continue;
-
-    const spread = nearestAliveZombieDistance(x, y);
-    const edge = Math.min(x, y, world.width - x, world.height - y);
-    const score = spread * 1.05 + edge * 0.15 + dPlayer * 0.18;
-    if (score > bestScore) {
-      bestScore = score;
-      bestX = x;
-      bestY = y;
-    }
-  }
-
   let type = forcedType;
   if (!type) {
-    const heavyChance = clamp(0.08 + wave * 0.012, 0.08, 0.32);
+    const heavyChance = clamp(0.08 + wave * 0.005, 0.08, 0.32);
     type = Math.random() < heavyChance ? "heavy" : "normal";
   }
 
-  let hp = 2 + Math.floor(wave / 3);
+  let hp = 2 + Math.floor(wave / 10);
   let speed = rand(70, 105) + wave * 2;
   let radius = 18;
   let attackDamage = 8;
   let scoreValue = 45;
 
   if (type === "heavy") {
-    hp = 5 + Math.floor(wave / 2);
+    hp = 5 + Math.floor(wave / 5);
     speed = rand(56, 82) + wave * 1.25;
     radius = 23;
     attackDamage = 13;
     scoreValue = 110;
   } else if (type === "boss") {
-    hp = 36 + wave * 3;
+    hp = 24 + wave * 1.5;
     speed = 44 + wave * 0.9;
     radius = 34;
     attackDamage = 22;
     scoreValue = 680;
   }
 
+  const spot = approach(radius);
+  if(!spot) return false;
   zombies.push({
-    x: bestX,
-    y: bestY,
+    ...spot,
+    stalled: 0,
+    lastDistance: Infinity,
     r: radius,
     speed,
     hp,
@@ -316,53 +291,57 @@ function spawnZombie(forcedType = null) {
     type,
     alive: true,
     attackCd: 0,
-    attackDamage,
+    attackDamage: attackDamage + Math.floor(wave/6),
     scoreValue,
     wander: Math.random() * Math.PI * 2,
     dirX: 1,
     dirY: 0,
   });
+  return true;
 }
 
 function feedWave(dt) {
   if (waveSpawned >= waveTarget) return;
-  spawnBudget += SPAWN_RATE * dt;
-
+  spawnBudget += (1.7 + wave*.095)*dt;
   let alive = aliveZombieCount();
-  while (spawnBudget >= 1 && waveSpawned < waveTarget && alive < MAX_ACTIVE_ZOMBIES) {
-    if (bossPending) {
-      spawnZombie("boss");
-      bossPending = false;
-    } else {
-      spawnZombie();
-    }
-    waveSpawned += 1;
-    spawnBudget -= 1;
-    alive += 1;
+  while (spawnBudget >= 1 && waveSpawned < waveTarget && alive < 8+wave) {
+    if (!spawnZombie(bossesLeft ? 'boss' : null)) break;
+    if (bossesLeft) bossesLeft--;
+    waveSpawned++;
+    spawnBudget--;
+    alive++;
   }
 }
 
 function startWave(level) {
-  waveTarget = (4 + level * 2) * ZOMBIE_MULTIPLIER;
+  waveTarget = 10 + 2*level;
   waveSpawned = 0;
-  spawnBudget = MAX_ACTIVE_ZOMBIES;
-  bossPending = level % 5 === 0;
+  waveBanner = 2;
+  spawnBudget = 4 + Math.floor(level/3);
+  bossesLeft = level === FINAL_WAVE ? 3 : Number(level%5===0);
   feedWave(0);
 }
 
 function maybeStartNextWave(dt) {
+  if (gameOver || player.health<=0) return;
+  waveBanner = Math.max(0,waveBanner-dt);
   feedWave(dt);
-  if (waveSpawned < waveTarget || aliveZombieCount() > 0) return;
+  if (waveSpawned < waveTarget || aliveZombieCount()) return;
+  if (wave === FINAL_WAVE) {
+    victory = gameOver = true;
+    player.score += 5000;
+    if(document.pointerLockElement) document.exitPointerLock();
+    return;
+  }
   waveDelay -= dt;
   if (waveDelay <= 0) {
     zombies.length = 0;
-    wave += 1;
     waveDelay = 1.5;
-    startWave(wave);
     player.score += 120;
-
-    player.weapons[0].reserveAmmo = clamp(player.weapons[0].reserveAmmo + 220, 0, player.weapons[0].maxReserve);
-    player.weapons[1].reserveAmmo = clamp(player.weapons[1].reserveAmmo + 16, 0, player.weapons[1].maxReserve);
+    for (const w of player.weapons) {
+      if(Number.isFinite(w.reserveAmmo)) w.reserveAmmo=Math.min(w.maxReserve,w.reserveAmmo+2*w.magSize);
+    }
+    startWave(++wave);
   }
 }
 
@@ -710,14 +689,20 @@ function updateZombies(dt) {
     let vx = 0;
     let vy = 0;
 
-    if (dist < 920) {
-      vx = (dx / Math.max(dist, 0.001)) * z.speed;
-      vy = (dy / Math.max(dist, 0.001)) * z.speed;
-    } else {
-      z.wander += (Math.random() - 0.5) * dt;
-      vx = Math.cos(z.wander) * z.speed * 0.28;
-      vy = Math.sin(z.wander) * z.speed * 0.28;
+    if (dist < z.lastDistance-12 || dist<60) {
+      z.lastDistance = dist;
+      z.stalled = 0;
+    } else if ((z.stalled+=dt)>5) {
+      z.stalled = 0;
+      z.lastDistance = Infinity;
+      if (!clearPath(player,z) || dist>1100) {
+        const spot=approach(z.r);
+        if (spot) Object.assign(z,spot);
+        continue;
+      }
     }
+    vx = dx / Math.max(dist,.001) * z.speed;
+    vy = dy / Math.max(dist,.001) * z.speed;
 
     const vlen = Math.hypot(vx, vy);
     if (vlen > 1) {
@@ -1029,10 +1014,10 @@ function drawGameOver() {
   ctx.fillStyle = "#ffffff";
   ctx.font = "700 54px Segoe UI";
   ctx.textAlign = "center";
-  const gameOverText = yetiEating > 0 ? "VOM YETI GEFRESSEN!" : "DU BIST GEFALLEN";
+  const gameOverText = victory ? "SIEG · 50 WELLEN GESCHAFFT!" : yetiEating > 0 ? "VOM YETI GEFRESSEN!" : "DU BIST GEFALLEN";
   ctx.fillText(gameOverText, canvas.width / 2, canvas.height / 2 - 18);
   ctx.font = "600 24px Segoe UI";
-  ctx.fillText("Druecke N fuer Neustart", canvas.width / 2, canvas.height / 2 + 22);
+  ctx.fillText(`Welle ${wave}/50  ·  ${player.score} Punkte  ·  N für Neustart`, canvas.width / 2, canvas.height / 2 + 22);
   ctx.textAlign = "left";
 
   const restartBtn = document.getElementById("btnRestart");
@@ -1045,7 +1030,7 @@ function updateStats() {
   const alive = zombies.filter((z) => z.alive).length;
   const remaining = Math.max(waveTarget - waveSpawned, 0) + alive;
   const bossAlive = zombies.some((z) => z.alive && z.type === "boss") ? " | Boss: Ja" : "";
-  stats.textContent = activeMap.name+" | "+`Leben: ${Math.round(player.health)} | Wave: ${wave} | Zombies: ${alive}/${remaining}${bossAlive} | Score: ${player.score}`;
+  stats.textContent = activeMap.name+" | "+`Leben: ${Math.round(player.health)} | Welle: ${wave}/50 | Zombies: ${alive}/${remaining}${bossAlive} | Score: ${player.score}`;
 }
 
 function spawnPatrol(){
@@ -1088,6 +1073,16 @@ function loop(ts) {
   drawOverlay();
   drawMinimap();
   guardStatus();
+  if (!gameOver && waveBanner>0) {
+    ctx.save();
+    ctx.fillStyle='#0c1423db';
+    ctx.fillRect(350,16,400,46);
+    ctx.fillStyle=wave%5===0?'#ffad57':'#fff';
+    ctx.textAlign='center';ctx.font='bold 23px Segoe UI';
+    const title=wave===FINAL_WAVE?'FINALE · 3 BOSSE':wave%5===0?'BOSSWELLE':'WELLE';
+    ctx.fillText(title+'   '+wave+' / 50',550,47);
+    ctx.restore();
+  }
   if (gameOver) drawGameOver();
   updateStats();
 
