@@ -454,53 +454,17 @@ window.addEventListener("keyup", (e) => {
   }
 });
 
-// Mobile Controls handling
-document.querySelectorAll(".mob-btn").forEach((btn) => {
-  const tKey = btn.dataset.key;
-  if (!tKey) return;
-
-  const press = (e) => {
-    e.preventDefault();
-    if(inLobby && tKey==='Fire'){interact();return;}
-    if (tKey === 'N' && gameOver) {
-      window.location.reload();
-      return;
-    }
-    if (tKey === "Switch") {
-      cycleWeapon(1);
-      return;
-    }
-    if (tKey === "H") {
-      callHelicopter();
-      return;
-    }
-    keys[tKey] = true;
-  };
-
-  const release = (e) => {
-    e.preventDefault();
-    keys[tKey] = false;
-  };
-
-  btn.addEventListener("touchstart", press, { passive: false });
-  btn.addEventListener("touchcancel", release);
-  btn.addEventListener("touchend", release, { passive: false });
-  btn.addEventListener("mousedown", press);
-  btn.addEventListener("mouseup", release);
-  btn.addEventListener("mouseleave", release);
-});
-
 const slideDuration = 0.89;
 function updatePlayer(dt) {
   muzzleFlash = Math.max(0, muzzleFlash - dt);
-  const forward = Number(keys.W || keys.ArrowUp) - Number(keys.S || keys.ArrowDown);
-  const right = Number(keys.D || keys.ArrowRight) - Number(keys.A || keys.ArrowLeft);
+  const forward = stickInput.forward + Number(keys.W || keys.ArrowUp) - Number(keys.S || keys.ArrowDown);
+  const right = stickInput.right + Number(keys.D || keys.ArrowRight) - Number(keys.A || keys.ArrowLeft);
   let {x: mx, y: my} = normalize(forward * player.dirX - right * player.dirY,
                                   forward * player.dirY + right * player.dirX);
   const moving = mx !== 0 || my !== 0;
   const aim = (keys.Aim || keys.E) && !player.reloadTime;
   player.zoom += (Number(aim) - player.zoom) * (1 - Math.exp(-18 * dt));
-  const sprinting = moving && keys.Shift && !aim && player.stamina > 1;
+  const sprinting = moving && (keys.Shift || stickInput.power>.87) && !aim && player.stamina > 1;
   player.slideCooldown = Math.max(0, player.slideCooldown - dt);
   if (keys.slideTap && moving && !player.lift && !player.slideCooldown) {
     player.slide = slideDuration;
@@ -510,11 +474,12 @@ function updatePlayer(dt) {
     player.slideY = my;
   }
   keys.slideTap = false;
-  if (keys.Space && !player.wasJump && !player.lift) {
+  if ((keys.Space || keys.jumpTap) && !player.wasJump && !player.lift) {
     player.verticalSpeed = 260;
     player.slide = 0;
   }
   player.wasJump = keys.Space;
+  keys.jumpTap=false;
   player.verticalSpeed -= 850 * dt;
   player.lift = Math.max(0, player.lift + player.verticalSpeed * dt);
   if (!player.lift) player.verticalSpeed = 0;
@@ -529,6 +494,7 @@ function updatePlayer(dt) {
   const gait = moving && !sliding && !player.lift ? (sprinting ? 1.5 : 0.8) : 0;
   player.gait += (gait - player.gait) * damp;
   let speed = player.baseSpeed * (low ? 0.48 : aim ? 0.68 : sprinting ? player.sprintBoost : 1);
+  if (stickInput.power) speed *= Math.min(1,stickInput.power*1.6);
   if (player.slide > 0) {
     mx = player.slideX;
     my = player.slideY;
@@ -551,7 +517,8 @@ function updatePlayer(dt) {
 
   player.shotAge += dt;
   player.equip = Math.max(0, player.equip - dt);
-  if (keys.Fire) fire();
+  if (keys.Fire || keys.fireTap) fire();
+  keys.fireTap=false;
   if (keys.R) reload();
 
   if (player.fireCooldown > 0) player.fireCooldown -= dt;
@@ -804,7 +771,7 @@ function updateHelicopter(dt) {
   }
 }
 
-function drawOverlay() {
+function drawDesktopOverlay() {
   ctx.fillStyle = "rgba(12, 16, 10, 0.56)";
   ctx.fillRect(16, canvas.height - 84, 240, 14);
   ctx.fillRect(16, canvas.height - 60, 240, 14);
@@ -826,7 +793,7 @@ function drawOverlay() {
     ctx.fillStyle = "#44aaff";
     ctx.fillRect(16, canvas.height - 36, 120, 14);
     ctx.fillStyle = "#ffffff";
-    ctx.fillText("Heli BEREIT (H)", 16, canvas.height - 41);
+    ctx.fillText("Heli bereit", 16, canvas.height - 41);
   } else {
     const ratio = 1 - (heliCooldown / 120);
     ctx.fillStyle = "rgba(68, 170, 255, 0.4)";
@@ -847,6 +814,11 @@ function drawOverlay() {
   ctx.font = "700 18px Segoe UI";
   ctx.fillText(ammoText, canvas.width - 240, canvas.height - 28);
 
+}
+
+function drawOverlay() {
+  if(touchMode) drawTouchOverlay();
+  else drawDesktopOverlay();
   if (player.hitCooldown > 0) {
     ctx.fillStyle = `rgba(255,50,50,${player.hitCooldown * 0.38})`;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -913,13 +885,10 @@ function drawGameOver() {
   const gameOverText = victory ? "SIEG · 50 WELLEN GESCHAFFT!" : "DU BIST GEFALLEN";
   ctx.fillText(gameOverText, canvas.width / 2, canvas.height / 2 - 18);
   ctx.font = "600 24px Segoe UI";
-  ctx.fillText(`Welle ${wave}/50  ·  ${player.score} Punkte  ·  N für Neustart`, canvas.width / 2, canvas.height / 2 + 22);
+  ctx.fillText(`Welle ${wave}/50  ·  ${player.score} Punkte${touchMode ? "" : "  ·  N für Neustart"}`, canvas.width / 2, canvas.height / 2 + 22);
   ctx.textAlign = "left";
 
-  const restartBtn = document.getElementById("btnRestart");
-  if (restartBtn && restartBtn.style.display === "none") {
-    restartBtn.style.display = "flex";
-  }
+  document.body.classList.add("finished");
 }
 
 function updateStats() {
@@ -941,6 +910,7 @@ function loop(ts) {
   prev = ts;
   if (!playing && !gameOver) { requestAnimationFrame(loop); return; }
   timeNow = ts;
+  if(touchMode) syncTouch();
   if(inLobby){
     updatePlayer(dt);
     renderLobby();

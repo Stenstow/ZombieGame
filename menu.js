@@ -37,7 +37,7 @@ function previews(){
     card.ctx.drawImage(renderer.domElement,0,0);
     studio.remove(card.model);
   }
-  renderer.setSize(1100,620);
+  fitRenderer();
 }
 const slotButtons=loadout.map((_,i)=>{
   const button=document.createElement('button');
@@ -90,7 +90,7 @@ function begin(){
   pauseTouch.hidden=!touchMode;
   if(!touchMode) canvas.requestPointerLock?.()?.catch(()=>{});
 }
-menu.onpointerdown=e=>touchMode=e.pointerType==='touch';
+menu.onpointerdown=e=>{if(e.pointerType==='touch') touchMode=true;};
 skinButton.onclick=()=>{cycleFinish();previews();};
 startButton.onclick=begin;
 pauseTouch.onclick=pause;

@@ -1,6 +1,6 @@
 const scene = new THREE.Scene();
 const view = new THREE.PerspectiveCamera(68, 1100/620, .5, 2600);
-const renderer = new THREE.WebGLRenderer({antialias:true});
+const renderer = new THREE.WebGLRenderer({antialias:!matchMedia("(pointer: coarse)").matches});
 renderer.setSize(1100,620);
 scene.background = new THREE.Color(0xffc6a0);
 scene.fog = new THREE.FogExp2(0xe6b69d, .00115);
@@ -126,18 +126,20 @@ function renderFPS(){
   renderFire();
   renderer.render(scene,view);
   renderWeapon();
-  ctx.drawImage(renderer.domElement,0,0);
+  ctx.drawImage(renderer.domElement,0,0,1100,620);
   drawGun();
 }
 
 function drawGun(){
   ctx.save();
-  ctx.font='bold 15px Segoe UI';
-  ctx.textAlign='right';
-  ctx.fillStyle='#101722d8';
-  ctx.fillRect(850,540,234,24);
-  ctx.fillStyle='#fff';
-  ctx.fillText('V  ·  '+finishes[finishIndex].name+'    /    '+(loadout.indexOf(player.currentWeapon)+1)+' von '+loadout.length,1073,557);
+  if(!touchMode){
+    ctx.font='bold 15px Segoe UI';
+    ctx.textAlign='right';
+    ctx.fillStyle='#101722d8';
+    ctx.fillRect(850,540,234,24);
+    ctx.fillStyle='#fff';
+    ctx.fillText('V  ·  '+finishes[finishIndex].name+'    /    '+(loadout.indexOf(player.currentWeapon)+1)+' von '+loadout.length,1073,557);
+  }
   ctx.translate(550,310);
   if (scoped()) {
     ctx.beginPath();
@@ -165,6 +167,7 @@ function drawGun(){
 
 function pause(){
   if (!playing || gameOver) return;
+  resetTouch();
   openMenu();
   playing=false;
   for(const k in keys) keys[k]=false;
@@ -176,28 +179,12 @@ function look(dx,dy){
   player.dirX=Math.cos(yaw);
   player.dirY=Math.sin(yaw);
 }
-let touch=null, lastX,lastY;
 canvas.onpointerdown=e=>{
-  if(gameOver || e.button!==0) return;
-  if(e.pointerType==='touch'){
-    touchMode=true;pauseTouch.hidden=false;
-    touch=e.pointerId;
-    lastX=e.clientX;
-    lastY=e.clientY;
-    canvas.setPointerCapture(touch);
-  }else if(!document.pointerLockElement){
-    canvas.requestPointerLock?.()?.catch(()=>{});
-  }else keys.Fire=true;
-  playing=true;
+  if(gameOver || !playing || e.button!==0) return;
+  if(e.pointerType==='touch') return startLook(e);
+  if(!document.pointerLockElement) canvas.requestPointerLock?.()?.catch(()=>{});
+  else keys.Fire=true;
 };
-canvas.onpointermove=e=>{
-  if(e.pointerId===touch && playing){
-    look((e.clientX-lastX)*3,(e.clientY-lastY)*3);
-    lastX=e.clientX;
-    lastY=e.clientY;
-  }
-};
-canvas.onlostpointercapture=()=>touch=null;
 document.onmousemove=e=>{
   if(playing && !gameOver && (document.pointerLockElement===canvas || (e.target===canvas && (!inLobby || e.buttons))))
     look(e.movementX,e.movementY);

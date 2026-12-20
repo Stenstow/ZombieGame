@@ -68,6 +68,7 @@ const neon=batch(400,new THREE.MeshBasicMaterial({fog:false}));
 function openMaps(){
   if(!inLobby || mapsDialog.open) return;
   if(!menu.hidden){menu.hidden=true;}
+  resetTouch();
   playing=false;
   for(const k in keys) keys[k]=false;
   if(document.pointerLockElement)document.exitPointerLock();
@@ -109,7 +110,7 @@ worldButton.onclick=()=>{
   if(inLobby)openMaps();
   else if(confirm('Runde beenden und zur Lobby zurückkehren?'))location.reload();
 };
-mapsDialog.onpointerdown=e=>touchMode=e.pointerType==='touch';
+mapsDialog.onpointerdown=e=>{if(e.pointerType==='touch') touchMode=true;};
 mapsDialog.oncancel=e=>{e.preventDefault();dismissMaps();};
 document.getElementById('back').onclick=dismissMaps;
 window.addEventListener('keydown',e=>{

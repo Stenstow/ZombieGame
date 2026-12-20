@@ -107,27 +107,27 @@ function renderLobby(){
   view.fov=74;view.updateProjectionMatrix();
   stations.forEach((p,i)=>p.strip.material.color.setHex(i===player.currentWeapon?amber:cyan));
   renderer.render(lobby,view);
-  ctx.drawImage(renderer.domElement,0,0);
+  ctx.drawImage(renderer.domElement,0,0,1100,620);
   const target=nearby();
   const action=touchMode?'Aktion':'F';
   const text=target==='gate'?action+'  ·  Map wählen':target>=0?
-    action+'  ·  '+player.weapons[target].name+(loadout.includes(target)?' wählen':' auf Platz '+(loadout.indexOf(player.currentWeapon)+1)):'M  ·  Maps   /   oder zum Tor laufen';
+    action+'  ·  '+player.weapons[target].name+(loadout.includes(target)?' wählen':' auf Platz '+(loadout.indexOf(player.currentWeapon)+1)):touchMode?'Maps antippen oder zum Tor laufen':'M  ·  Maps   /   oder zum Tor laufen';
   ctx.save();
   ctx.fillStyle='#08111ee6';ctx.fillRect(317,516,466,63);
   ctx.textAlign='center';ctx.font='bold 21px Segoe UI';ctx.fillStyle='#ffbc64';ctx.fillText(text,550,543);
   ctx.font='16px Segoe UI';ctx.fillStyle='white';
-  ctx.fillText('Platz '+(loadout.indexOf(player.currentWeapon)+1)+'   /   '+player.weapons[player.currentWeapon].name+'   ·   Esc Waffenmenü',550,566);
+  ctx.fillText('Platz '+(loadout.indexOf(player.currentWeapon)+1)+'   /   '+player.weapons[player.currentWeapon].name+(touchMode?'   ·   Menü für Waffen':'   ·   Esc Waffenmenü'),550,566);
   ctx.fillRect(548,308,4,4);ctx.restore();
-  stats.textContent=loadout.map((id,i)=>(i+1)+' '+player.weapons[id].name).join(' · ');
+  stats.textContent=touchMode?'Links bewegen · Rechts umsehen':loadout.map((id,i)=>(i+1)+' '+player.weapons[id].name).join(' · ');
 }
 function enterMatch(){
     inLobby=false;
     Object.assign(player,spawnPoint,{height:52,stance:52,slide:0,slideCooldown:0,lean:0,lift:0,verticalSpeed:0,stamina:100,zoom:0,dirX:1,dirY:0});
     yaw=pitch=0;
     for(const k in keys)keys[k]=false;
-    useButton.textContent='Fire';
+    useButton.textContent='Feuer';
+    document.body.classList.add('battle');
     hint.textContent=combatHint;
     spawnPatrol();
 }
 playing=true;
-requestAnimationFrame(loop);

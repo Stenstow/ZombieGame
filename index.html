@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Zombie Siege</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -37,27 +37,17 @@
   <canvas id="game" width="1100" height="620"></canvas>
   <div class="hint">WASD · Shift Sprint · C Slide/Ducken · Space Sprung · LMT Feuer · RMT/E Ziel · Rad/1–5 Waffen · V Skin · R Laden · H Heli · Esc Pause</div>
 
-  <!-- Mobile Controls -->
-  <div class="mobile-controls" id="mobileControls">
-    <div class="dpad">
-      <div class="dpad-row">
-        <button data-key="ArrowUp" class="mob-btn up">▲</button>
-      </div>
-      <div class="dpad-row">
-        <button data-key="ArrowLeft" class="mob-btn left">◀</button>
-        <button data-key="ArrowDown" class="mob-btn down">▼</button>
-        <button data-key="ArrowRight" class="mob-btn right">▶</button>
-      </div>
-    </div>
-    <div class="actions">
-      <button data-key="H" class="mob-btn action" style="background:rgba(68,170,255,0.7);">Heli</button>
-      <button data-key="Fire" class="mob-btn action">Fire</button>
-      <button data-key="Switch" class="mob-btn action">Waffe</button>
-      <button data-key="R" class="mob-btn action">R</button>
-      <button data-key="Shift" class="mob-btn action">Sprint</button>
-      <button data-key="N" class="mob-btn action" id="btnRestart"
-        style="display:none; background:#ff4444;">Restart</button>
-    </div>
+  <div id="touchPanel">
+    <div id="stick" aria-label="Bewegen und sprinten"><span></span></div>
+    <button id="action" data-key="Fire">Aktion</button>
+    <button id="quickMaps">Maps</button>
+    <button id="zoom" aria-pressed="false">Zielen</button>
+    <button id="jump">Sprung</button>
+    <button id="slide">Slide</button>
+    <button id="load">Laden</button>
+    <button id="heli">Heli</button>
+    <nav id="belt" aria-label="Waffen"></nav>
+    <button id="btnRestart">Zur Lobby</button>
   </div>
 
   <script src="build/three.min.js"></script>
@@ -70,6 +60,7 @@
   <script src="guard.js"></script>
   <script src="maps.js"></script>
   <script src="lobby.js"></script>
+  <script src="touch.js"></script>
 </body>
 
 </html>

@@ -51,82 +51,10 @@ body {
   background: #9ab18a;
 }
 
-/* Mobile Controls */
-.mobile-controls {
-  display: none;
-  /* hidden by default on desktop */
-  position: fixed;
-  bottom: 10px;
-  left: 0;
-  width: 100%;
-  padding: 0 10px;
-  justify-content: space-between;
-  align-items: flex-end;
-  pointer-events: none;
-  z-index: 100;
-}
-
-.mobile-controls .dpad,
-.mobile-controls .actions {
-  pointer-events: auto;
-}
-
-.dpad-row {
-  display: flex;
-  justify-content: center;
-  gap: 5px;
-  margin-bottom: 5px;
-}
-
-.mob-btn {
-  background: rgba(30, 35, 25, 0.7);
-  border: 2px solid rgba(255, 255, 255, 0.2);
-  border-radius: 12px;
-  color: white;
-  width: 60px;
-  height: 60px;
-  font-size: 24px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  user-select: none;
-  touch-action: manipulation;
-}
-
-.mob-btn:active {
-  background: rgba(120, 140, 100, 0.9);
-}
-
-.mob-btn.action {
-  font-size: 16px;
-  font-weight: bold;
-  height: 50px;
-  margin-top: 8px;
-  width: 70px;
-}
-
-.actions {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-}
-
-@media (max-width: 800px) {
-  .hint {
-    display: none;
-  }
-
-  .mobile-controls {
-    display: flex;
-  }
-
-  .hud {
-    font-size: 14px;
-  }
-}#game {touch-action:none; cursor:crosshair}
+#touchPanel {display:none}
+#game {touch-action:none; cursor:crosshair}
 body {background:#10151b;align-content:center}
 .hud div:first-child {color:#ffb45e}
-@media(pointer:coarse){.mobile-controls{display:flex}.hint{display:none}}
 
 #menu:not([hidden]) {
   position:fixed; inset:0; z-index:200; overflow:auto; display:flex;
@@ -192,4 +120,66 @@ body {background:#10151b;align-content:center}
  #kit button {font-size:12px;padding:5px}
  #kitHelp {font-size:12px}
  .armory footer {position:sticky;bottom:0;background:#101821;padding:5px}
+}
+
+/* Tablet play area, with space for the browser bars and device cutouts. */
+body.tablet {
+  --left:max(14px,env(safe-area-inset-left));
+  --right:max(14px,env(safe-area-inset-right));
+  --bottom:max(10px,env(safe-area-inset-bottom));
+  --top:max(4px,env(safe-area-inset-top));
+  --pad:clamp(124px,18vmin,176px);
+  --btn:clamp(54px,8vmin,76px);
+  height:100vh;height:100dvh;min-height:0;overflow:hidden;
+  overscroll-behavior:none;user-select:none;-webkit-user-select:none;
+  -webkit-touch-callout:none;
+}
+.tablet #game {
+  position:fixed;inset:calc(var(--top) + 50px) 0 calc(68px + var(--bottom));
+  width:100%;height:calc(100% - 118px - var(--top) - var(--bottom));
+  max-width:none;max-height:none;border:none;border-radius:0;box-shadow:none;
+  background:#10151b;
+}
+.tablet .hint,.tablet .hud>div:first-child,.tablet .armory p {display:none}
+.tablet .hud {position:fixed;top:var(--top);left:calc(var(--left) + 82px);right:calc(var(--right) + 76px);height:48px;width:auto;justify-content:center;align-items:center;text-align:center;font-size:clamp(11px,1.5vw,16px);letter-spacing:0}
+.tablet #pauseTouch {top:var(--top);left:var(--left);min-height:46px;min-width:74px}
+.tablet #touchPanel {position:fixed;inset:0;display:block;pointer-events:none;z-index:100}
+#touchPanel button,#stick {touch-action:none;pointer-events:auto;position:absolute;display:grid;place-items:center;
+  background:#10202dde;color:#fff;border:2px solid #b2dcf57a;border-radius:50%;
+  width:var(--btn);height:var(--btn);font:700 clamp(12px,1.45vmin,16px) 'Segoe UI',sans-serif;padding:0}
+#touchPanel .held,#touchPanel button:active,#touchPanel button[aria-pressed=true] {border-color:#ffb253;background:#6a411fde}
+#stick {left:calc(var(--left) + 20px);bottom:calc(var(--bottom) + 108px);width:var(--pad);height:var(--pad);background:#0d1a2866}
+#stick span {width:42%;height:42%;background:#cde8f5a6;border:2px solid white;border-radius:50%;pointer-events:none}
+#stick.running span {background:#ffae54}
+#stick::before {content:'Sprint';position:absolute;top:7%;font-size:12px}
+#touchPanel #action {right:calc(var(--right) + 12px);bottom:calc(var(--bottom) + 112px);width:calc(1.4 * var(--btn));height:calc(1.4 * var(--btn));border-color:#ffbe74;background:#963e19d9;font-size:17px}
+#touchPanel #action.held {background:#df6825}
+#jump,#slide {right:calc(var(--right) + 1.4 * var(--btn) + 24px)}
+#jump {bottom:calc(var(--bottom) + 126px + var(--btn))}
+#slide {bottom:calc(var(--bottom) + 112px)}
+#zoom,#load {bottom:calc(var(--bottom) + 128px + 1.4 * var(--btn));right:calc(var(--right) + 20px)}
+#load {bottom:calc(var(--bottom) + 140px + 2.4 * var(--btn))}
+#touchPanel #quickMaps,#touchPanel #heli {top:var(--top);right:var(--right);width:70px;height:46px;border-radius:10px}
+#touchPanel #belt {position:absolute;bottom:var(--bottom);left:var(--left);right:var(--right);display:flex;gap:5px;justify-content:center}
+#touchPanel #belt button {position:static;border-radius:9px;width:19%;max-width:160px;height:56px;overflow-wrap:anywhere;font-size:clamp(11px,1.55vw,16px)}
+#touchPanel #btnRestart {left:50%;bottom:22%;transform:translateX(-50%);width:180px;border-radius:12px;background:#a24518}
+body:not(.finished) #touchPanel #btnRestart,.finished #touchPanel>*:not(#btnRestart),.finished #pauseTouch,
+body:not(.battle) #touchPanel :is(#heli,#zoom,#load),.battle #touchPanel #quickMaps {display:none}
+.tablet .armory button {min-height:46px;touch-action:manipulation}
+.tablet .armory footer {position:sticky;bottom:0;background:#101821;padding:7px 0}
+.tablet #menu {overscroll-behavior:contain}
+.tablet #menu .armory {padding:8px var(--right) var(--bottom) var(--left);width:min(100vw,960px)}
+.tablet #slots canvas {height:clamp(42px,8vh,94px);margin:3px auto}
+.tablet #slots button {padding:6px}
+.tablet #kitTitle {margin:6px 0}
+@media(orientation:portrait){
+ .tablet #game {object-position:center 15%}
+ #stick {bottom:calc(var(--bottom) + 135px)}
+}
+@media(max-height:600px){
+ #stick {bottom:calc(var(--bottom) + 70px)}
+ #touchPanel #action,#slide {bottom:calc(var(--bottom) + 72px)}
+ #jump {bottom:calc(var(--bottom) + 82px + var(--btn))}
+ #zoom {bottom:calc(var(--bottom) + 84px + 1.4 * var(--btn))}
+ #load {bottom:calc(var(--bottom) + 94px + 2.4 * var(--btn))}
 }
