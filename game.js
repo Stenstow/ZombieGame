@@ -13,7 +13,7 @@ const keys = { W:false, A:false, S:false, D:false,
   ArrowUp: false,
   ArrowDown: false,
   Shift: false,
-  Space: false,
+  Space: false, Fire: false, Aim: false, E: false, C: false,
   R: false,
   H: false,
 };
@@ -22,6 +22,8 @@ const player = {
   x: 2250,
   y: 2010,
   r: 18,
+  height: 52, lift: 0, verticalSpeed: 0, zoom: 0,
+  slide: 0, slideCooldown: 0, wasLow: false, wasJump: false,
   baseSpeed: 230,
   sprintBoost: 1.65,
   stamina: 100,
@@ -402,7 +404,7 @@ function fire() {
   }
 
   for (let i = 0; i < w.pellets; i++) {
-    const spread = (Math.random() - 0.5) * w.spread;
+    const spread = (Math.random() - 0.5) * w.spread * (1 - player.zoom * 0.5);
     const c = Math.cos(spread);
     const s = Math.sin(spread);
     const sx = player.dirX * c - player.dirY * s;
@@ -412,7 +414,7 @@ function fire() {
     const varSpeed = w.speed * (1 + (Math.random() - 0.5) * 0.15);
 
     bullets.push({
-      x: player.x, height: 52, rise: Math.tan(pitch) * varSpeed,
+      x: player.x, height: player.height, rise: Math.tan(pitch) * varSpeed,
       y: player.y,
       vx: sx * varSpeed,
       vy: sy * varSpeed,
@@ -501,22 +503,48 @@ document.querySelectorAll(".mob-btn").forEach((btn) => {
 function updatePlayer(dt) {
   const forward = Number(keys.W || keys.ArrowUp) - Number(keys.S || keys.ArrowDown);
   const right = Number(keys.D || keys.ArrowRight) - Number(keys.A || keys.ArrowLeft);
-  const {x: mx, y: my} = normalize(forward * player.dirX - right * player.dirY,
+  let {x: mx, y: my} = normalize(forward * player.dirX - right * player.dirY,
                                   forward * player.dirY + right * player.dirX);
-    const moving = mx !== 0 || my !== 0;
-  const sprinting = moving && keys.Shift && player.stamina > 1;
-  const speed = player.baseSpeed * (sprinting ? player.sprintBoost : 1);
+  const moving = mx !== 0 || my !== 0;
+  const aim = (keys.Aim || keys.E) && !player.reloadTime;
+  player.zoom += (Number(aim) - player.zoom) * (1 - Math.exp(-18 * dt));
+  const sprinting = moving && keys.Shift && !aim && player.stamina > 1;
+  player.slideCooldown = Math.max(0, player.slideCooldown - dt);
+  if (keys.C && !player.wasLow && sprinting && !player.lift && !player.slideCooldown) {
+    player.slide = 0.55;
+    player.slideCooldown = 1;
+    player.slideX = mx;
+    player.slideY = my;
+  }
+  player.wasLow = keys.C;
+  if (keys.Space && !player.wasJump && !player.lift) {
+    player.verticalSpeed = 260;
+    player.slide = 0;
+  }
+  player.wasJump = keys.Space;
+  player.verticalSpeed -= 850 * dt;
+  player.lift = Math.max(0, player.lift + player.verticalSpeed * dt);
+  if (!player.lift) player.verticalSpeed = 0;
+  player.slide = Math.max(0, player.slide - dt);
+  const low = !player.lift && (keys.C || player.slide > 0);
+  player.height = (low ? 32 : 52) + player.lift;
+  let speed = player.baseSpeed * (low ? 0.48 : aim ? 0.68 : sprinting ? player.sprintBoost : 1);
+  if (player.slide > 0) {
+    mx = player.slideX;
+    my = player.slideY;
+    speed = player.baseSpeed * (0.6 + 3 * player.slide);
+  }
 
-  if (sprinting) player.stamina = clamp(player.stamina - 35 * dt, 0, player.maxStamina);
+  if (sprinting && (!low || player.slide)) player.stamina = clamp(player.stamina - 35 * dt, 0, player.maxStamina);
   else player.stamina = clamp(player.stamina + 22 * dt, 0, player.maxStamina);
 
-  if (moving) {
+  if (moving || player.slide > 0) {
     const nx = player.x + mx * speed * dt;
     const ny = player.y + my * speed * dt;
     obstaclePush(player, nx, ny, player.r);
   }
 
-  if (keys.Space) fire();
+  if (keys.Fire) fire();
   if (keys.R) reload();
 
   if (player.fireCooldown > 0) player.fireCooldown -= dt;

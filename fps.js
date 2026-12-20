@@ -77,7 +77,9 @@ function monster(z,kind,r){
 }
 
 function renderFPS(){
-  view.position.set(player.x,52,player.y);
+  view.position.set(player.x,player.height,player.y);
+  view.fov = 68 - 22 * player.zoom;
+  view.updateProjectionMatrix();
   view.rotation.set(pitch,-yaw-Math.PI/2,0,'YXZ');
   actors.count=0;
   for(const z of zombies)
@@ -111,8 +113,8 @@ function renderFPS(){
 function drawGun(){
   const id=player.currentWeapon;
   ctx.save();
-  ctx.translate(620,410+(player.reloadTime>0?135:0)+player.barrelSpin*95);
-  ctx.rotate(-.62);
+  ctx.translate(620-70*player.zoom,410-53*player.zoom+(player.reloadTime>0?135:0)+player.barrelSpin*95);
+  ctx.rotate(-.62*(1-player.zoom));
   if(muzzleFlash>0){
     ctx.fillStyle='#ffb029';
     ctx.beginPath();
@@ -164,8 +166,9 @@ function pause(){
   for(const k in keys) keys[k]=false;
 }
 function look(dx,dy){
-  yaw+=dx*.0025;
-  pitch=clamp(pitch-dy*.0025,-1.22,1.22);
+  const sensitivity=.0025*(1-.45*player.zoom);
+  yaw+=dx*sensitivity;
+  pitch=clamp(pitch-dy*sensitivity,-1.22,1.22);
   player.dirX=Math.cos(yaw);
   player.dirY=Math.sin(yaw);
 }
@@ -179,7 +182,7 @@ canvas.onpointerdown=e=>{
     canvas.setPointerCapture(touch);
   }else if(!playing){
     canvas.requestPointerLock?.()?.catch(()=>{});
-  }else keys.Space=true;
+  }else keys.Fire=true;
   playing=true;
 };
 canvas.onpointermove=e=>{
@@ -194,11 +197,27 @@ document.onmousemove=e=>{
   if(playing && !gameOver && (document.pointerLockElement===canvas || e.target===canvas))
     look(e.movementX,e.movementY);
 };
-document.onmouseup=()=>keys.Space=false;
+// Mouse buttons can be held together. Pointerdown only reports the first.
+document.onmousedown=e=>{
+  if(!playing || gameOver || (e.target!==canvas && !document.pointerLockElement)) return;
+  if(e.button===2) keys.Aim=true;
+  if(e.button===0 && document.pointerLockElement===canvas) keys.Fire=true;
+};
+document.onmouseup=e=>{
+  if(e.button===0) keys.Fire=false;
+  if(e.button===2) keys.Aim=false;
+};
+canvas.oncontextmenu=e=>e.preventDefault();
+canvas.onwheel=e=>{
+  if(!playing || gameOver || !e.deltaY) return;
+  e.preventDefault();
+  const count=player.weapons.length;
+  switchWeapon((player.currentWeapon+Math.sign(e.deltaY)+count)%count);
+};
 document.onpointerlockchange=()=>{if(!document.pointerLockElement) pause();};
 window.onblur=pause;
 window.onkeydown=window.onkeyup=e=>{
-  if(/^Key[WASD]$/.test(e.code)) keys[e.code[3]]=e.type==='keydown';
+  if(/^Key[WASDCE]$/.test(e.code)) keys[e.code[3]]=e.type==='keydown';
   if(e.code==='Escape') pause();
 };
 requestAnimationFrame(loop);
