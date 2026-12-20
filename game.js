@@ -58,11 +58,6 @@ let heliTarget = null;
 let heliPos = { x: 0, y: 0 };
 let heliRot = 0;
 
-let yetiTimer = 30;
-let yetiActive = false;
-let yetiPos = { x: 0, y: 0 };
-let yetiEating = 0;
-
 let muzzleFlash = 0;
 let wave = 1;
 let waveDelay = 1.2;
@@ -601,39 +596,6 @@ function updateBullets(dt, fastOnly = false) {
     }
     if (consumed) continue;
 
-    if (b.height <= 92 && yetiActive && yetiEating <= 0 && circleHit(b.x, b.y, b.r, yetiPos.x, yetiPos.y, 23)) {
-      yetiPos.hp -= b.damage;
-
-      if (b.type !== "flame") {
-        bullets.splice(i, 1);
-      }
-
-      for (let p = 0; p < (b.type === "flame" ? 1 : 3); p++) {
-        particles.push({
-          x: b.x,
-          y: b.y,
-          vx: (b.vx * 0.1) + (Math.random() - 0.5) * 100,
-          vy: (b.vy * 0.1) + (Math.random() - 0.5) * 100,
-          life: 0.3 + Math.random() * 0.3,
-          type: "blood"
-        });
-      }
-
-      if (yetiPos.hp <= 0) {
-        yetiActive = false;
-        yetiTimer = 30;
-        player.score += 2500;
-        for (let p = 0; p < 25; p++) {
-          particles.push({
-            x: yetiPos.x, y: yetiPos.y,
-            vx: (Math.random() - 0.5) * 200, vy: (Math.random() - 0.5) * 200,
-            life: 0.5 + Math.random(), type: "blood"
-          });
-        }
-      }
-      if (b.type !== "flame") continue;
-    }
-
     for (const z of zombies) {
       if (!z.alive) continue;
       if (b.height <= z.r * 4 && circleHit(b.x, b.y, b.r, z.x, z.y, z.r)) {
@@ -829,68 +791,6 @@ function updateHelicopter(dt) {
   }
 }
 
-function updateYeti(dt) {
-  if (gameOver && yetiEating <= 0) return;
-
-  if (!yetiActive) {
-    yetiTimer -= dt;
-    if (yetiTimer <= 0) {
-      yetiActive = true;
-      yetiEating = 0;
-      yetiPos.hp = (2 + Math.floor(wave / 3)) * 3;
-      yetiPos.maxHp = yetiPos.hp;
-      let validSpawn = false;
-      for (let attempts = 0; attempts < 32; attempts++) {
-        const angle = Math.random() * Math.PI * 2;
-        const tx = player.x + Math.cos(angle) * 1200;
-        const ty = player.y + Math.sin(angle) * 1200;
-        if (!isInsideObstacle(tx, ty, 23)) {
-          yetiPos.x = tx;
-          yetiPos.y = ty;
-          validSpawn = true;
-          break;
-        }
-      }
-      // Fallback if no valid spot found
-      if (!validSpawn) {
-        yetiPos.x = player.x;
-        yetiPos.y = player.y - 1200;
-      }
-    }
-    return;
-  }
-
-  if (yetiEating > 0) {
-    yetiEating += dt;
-    return;
-  }
-
-  const dx = player.x - yetiPos.x;
-  const dy = player.y - yetiPos.y;
-  const dist = Math.hypot(dx, dy);
-
-  if (dist > 15) {
-    const yetiSpeed = 410;
-    const mx = dx / dist;
-    const my = dy / dist;
-
-    const nx = yetiPos.x + mx * yetiSpeed * dt;
-    const ny = yetiPos.y + my * yetiSpeed * dt;
-    obstaclePush(yetiPos, nx, ny, 23);
-  } else {
-    yetiEating = 0.01;
-    player.health = 0;
-    gameOver = true;
-    for (let p = 0; p < 40; p++) {
-      particles.push({
-        x: player.x, y: player.y,
-        vx: (Math.random() - 0.5) * 400, vy: (Math.random() - 0.5) * 400,
-        life: 1 + Math.random(), type: "blood"
-      });
-    }
-  }
-}
-
 function drawOverlay() {
   ctx.fillStyle = "rgba(12, 16, 10, 0.56)";
   ctx.fillRect(16, canvas.height - 84, 240, 14);
@@ -920,23 +820,6 @@ function drawOverlay() {
     ctx.fillRect(16, canvas.height - 36, 120 * ratio, 14);
     ctx.fillStyle = "#ffffff";
     ctx.fillText(`Heli: ${Math.ceil(heliCooldown)}s`, 16, canvas.height - 41);
-  }
-
-  // Yeti Ladebalken
-  ctx.fillStyle = "rgba(12, 16, 10, 0.56)";
-  ctx.fillRect(146, canvas.height - 36, 120, 14);
-
-  if (yetiActive) {
-    ctx.fillStyle = "#ff2222";
-    ctx.fillRect(146, canvas.height - 36, 120, 14);
-    ctx.fillStyle = "#ffffff";
-    ctx.fillText("YETI IST HIER!", 146, canvas.height - 41);
-  } else {
-    const ratio = 1 - (yetiTimer / 30);
-    ctx.fillStyle = "rgba(255, 60, 60, 0.4)";
-    ctx.fillRect(146, canvas.height - 36, 120 * ratio, 14);
-    ctx.fillStyle = "#ffffff";
-    ctx.fillText(`Yeti in: ${Math.ceil(yetiTimer)}s`, 146, canvas.height - 41);
   }
 
   const w = player.weapons[player.currentWeapon];
@@ -1014,7 +897,7 @@ function drawGameOver() {
   ctx.fillStyle = "#ffffff";
   ctx.font = "700 54px Segoe UI";
   ctx.textAlign = "center";
-  const gameOverText = victory ? "SIEG · 50 WELLEN GESCHAFFT!" : yetiEating > 0 ? "VOM YETI GEFRESSEN!" : "DU BIST GEFALLEN";
+  const gameOverText = victory ? "SIEG · 50 WELLEN GESCHAFFT!" : "DU BIST GEFALLEN";
   ctx.fillText(gameOverText, canvas.width / 2, canvas.height / 2 - 18);
   ctx.font = "600 24px Segoe UI";
   ctx.fillText(`Welle ${wave}/50  ·  ${player.score} Punkte  ·  N für Neustart`, canvas.width / 2, canvas.height / 2 + 22);
@@ -1060,13 +943,9 @@ function loop(ts) {
     updateMedipacks();
     updateZombies(dt);
     updateHelicopter(dt);
-    updateYeti(dt);
     maybeStartNextWave(dt);
 
     if (player.health <= 0) gameOver = true;
-  } else if (gameOver) {
-    updateYeti(dt);
-
   }
 
   renderFPS();

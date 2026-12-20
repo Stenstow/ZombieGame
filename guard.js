@@ -48,7 +48,6 @@ function updateEscort(guard,dt){
     }
   }
   for(const z of zombies) if(z.alive) consider(z);
-  if(yetiActive && !yetiEating) consider(yetiPos);
   guard.target=target;
   if(!target){
     guard.cooldown=.09;

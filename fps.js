@@ -72,8 +72,8 @@ function buildWorld(theme){
 function monster(z,kind,r){
   const scale=r/18, a=Math.atan2(player.y-z.y,player.x-z.x);
   const step=Math.sin(timeNow*.009+z.x*.013);
-  const skin=kind==='yeti'?0xc2eaff:kind==='boss'?0xae70cb:0x91ac73;
-  const coat=kind==='heavy'?0xb36736:kind==='yeti'?0xe9eef5:0x483343;
+  const skin=kind==='boss'?0xae70cb:0x91ac73;
+  const coat=kind==='heavy'?0xb36736:0x483343;
   function part(f,h,s,w,t,d,c){
     box(actors,z.x+scale*(f*Math.cos(a)-s*Math.sin(a)),h*scale,
       z.y+scale*(f*Math.sin(a)+s*Math.cos(a)),w*scale,t*scale,d*scale,c,a);
@@ -97,7 +97,6 @@ function renderFPS(){
   actors.count=0;
   for(const z of zombies)
     if(z.alive && Math.hypot(z.x-player.x,z.y-player.y)<1800) monster(z,z.type,z.r);
-  if(yetiActive) monster(yetiPos,'yeti',23);
   if(heliActive){
     const {x,y}=heliPos;
     box(actors,x,180,y,60,44,105,0x263736);
