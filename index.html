@@ -18,13 +18,15 @@
   <main id="menu" hidden>
     <section class="armory">
       <header><h1>ZOMBIE <em>SIEGE</em></h1><span id="phase">HAUPTMENÜ</span></header>
-      <h2>Waffe auswählen</h2>
+      <h2 id="kitTitle">Deine fünf Waffen</h2>
+      <div id="kit"></div>
+      <div id="kitHelp"></div>
       <div id="slots"></div>
       <footer>
         <button id="worldButton">Maps</button><button id="skin"></button>
         <button id="start">Spiel starten →</button>
       </footer>
-      <p>1–9 auswählen · V Skin wechseln · Enter zurück · Esc Menü</p>
+      <p>1–5 auswählen · V Skin wechseln · Enter zurück · Esc Menü</p>
     </section>
   </main>
   <button id="pauseTouch" hidden>Menü</button>
@@ -33,7 +35,7 @@
     <div id="stats">Leben: 200 | Wave: 1 | Zombies: 0 | Score: 0</div>
   </div>
   <canvas id="game" width="1100" height="620"></canvas>
-  <div class="hint">WASD · Shift Sprint · C Slide/Ducken · Space Sprung · LMT Feuer · RMT/E Ziel · Rad/1–9 Waffen · V Skin · R Laden · H Heli · Esc Pause</div>
+  <div class="hint">WASD · Shift Sprint · C Slide/Ducken · Space Sprung · LMT Feuer · RMT/E Ziel · Rad/1–5 Waffen · V Skin · R Laden · H Heli · Esc Pause</div>
 
   <!-- Mobile Controls -->
   <div class="mobile-controls" id="mobileControls">

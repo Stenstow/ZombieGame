@@ -3,7 +3,7 @@ const startButton=document.getElementById('start');
 const skinButton=document.getElementById('skin');
 const pauseTouch=document.getElementById('pauseTouch');
 const roles=['Allrounder','Nahkampf','Feuerstrahl','Zielfernrohr','Schnellfeuer','Hoher Schaden','Dauerfeuer','Bis zu 3 Treffer','Dreifachschuss'];
-let selected=0, touchMode=false;
+let activeSlot=0, touchMode=false;
 
 // Keep display models separate from live recoil and reload poses.
 const studio=new THREE.Scene();
@@ -15,7 +15,7 @@ const cards=player.weapons.map((w,i)=>{
   const button=document.createElement('button');
   button.innerHTML='<span class="slotline"><span>'+w.name+'</span><b>0'+(i+1)+'</b></span>'+
     '<canvas width="512" height="192"></canvas><small>'+roles[i]+' · '+(w.unlimited?'∞ Munition':w.magSize+' pro Magazin')+'</small>';
-  button.onclick=()=>choose(i);
+  button.onclick=()=>equip(i);
   document.getElementById('slots').append(button);
   const source=weapons3D[i];
   const model=source.root.clone();
@@ -39,12 +39,39 @@ function previews(){
   }
   renderer.setSize(1100,620);
 }
-function choose(i){
-  selected=i;
-  cards.forEach((card,n)=>{
-    card.button.setAttribute('aria-pressed',String(i===n));
-    card.button.querySelector('b').textContent=i===n?'✓ 0'+(n+1):'0'+(n+1);
+const slotButtons=loadout.map((_,i)=>{
+  const button=document.createElement('button');
+  button.onclick=()=>selectSlot(i);
+  document.getElementById('kit').append(button);
+  return button;
+});
+function selectSlot(slot){
+  activeSlot=slot;
+  switchWeapon(loadout[slot]);
+  slotButtons.forEach((button,i)=>{
+    button.textContent=(i+1)+' · '+player.weapons[loadout[i]].name;
+    button.setAttribute('aria-pressed',String(i===slot));
   });
+  document.getElementById('kitHelp').textContent=inLobby
+    ? 'Platz '+(slot+1)+' ausgewählt. Klicke unten auf eine Waffe zum Einsetzen oder Tauschen.'
+    : 'Wähle eine deiner fünf Waffen. In der Lobby kannst du die Auswahl ändern.';
+  cards.forEach(({button},id)=>{
+    const position=loadout.indexOf(id);
+    button.hidden=!inLobby && position<0;
+    button.style.order=inLobby ? 0 : position;
+    button.setAttribute('aria-pressed',String(position>=0));
+    button.querySelector('b').textContent=position<0?'+':'✓ '+(position+1);
+  });
+}
+function equip(id){
+  const from=loadout.indexOf(id);
+  if(!inLobby){
+    if(from>=0) selectSlot(from);
+    return;
+  }
+  if(from>=0) loadout[from]=loadout[activeSlot];
+  loadout[activeSlot]=id;
+  selectSlot(activeSlot);
 }
 function openMenu(){
   if(document.pointerLockElement) document.exitPointerLock();
@@ -53,12 +80,11 @@ function openMenu(){
   pauseTouch.hidden=true;
   document.getElementById('phase').textContent=inLobby?'WAFFENKAMMER':'PAUSE';
   startButton.textContent=inLobby?'Zur Lobby →':'Weiterspielen →';
-  choose(player.currentWeapon);
+  selectSlot(loadout.indexOf(player.currentWeapon));
   previews();
 }
 function begin(){
   if(menu.hidden) return;
-  switchWeapon(selected);
   menu.hidden=true;
   playing=true;
   pauseTouch.hidden=!touchMode;
@@ -72,7 +98,7 @@ window.addEventListener('keydown',e=>{
   if(menu.hidden) return;
   e.stopImmediatePropagation();
   if(e.repeat) return;
-  if(/^[1-9]$/.test(e.key)) choose(Number(e.key)-1);
+  if(/^[1-5]$/.test(e.key)) selectSlot(Number(e.key)-1);
   if(e.code==='KeyV') skinButton.click();
   if(e.key==='Enter'){e.preventDefault();begin();}
 },true);

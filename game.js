@@ -343,7 +343,13 @@ function maybeStartNextWave(dt) {
   }
 }
 
+const loadout=[0,1,2,3,4];
+function cycleWeapon(direction){
+  const slot=loadout.indexOf(player.currentWeapon);
+  switchWeapon(loadout[(slot+direction+loadout.length)%loadout.length]);
+}
 function switchWeapon(index) {
+  if(!loadout.includes(index)) return;
   if (index >= 0 && index < player.weapons.length && player.currentWeapon !== index) {
     player.currentWeapon = index;
     player.equip = 0.25;
@@ -424,7 +430,7 @@ window.addEventListener("keydown", (e) => {
     keys.R = true;
     e.preventDefault();
   }
-  if (/^[1-9]$/.test(e.key)) switchWeapon(Number(e.key)-1);
+  if (/^[1-5]$/.test(e.key)) switchWeapon(loadout[Number(e.key)-1]);
   if (e.code === "KeyV" && !e.repeat) cycleFinish();
   if (e.key === "h" || e.key === "H") callHelicopter();
 
@@ -461,7 +467,7 @@ document.querySelectorAll(".mob-btn").forEach((btn) => {
       return;
     }
     if (tKey === "Switch") {
-      switchWeapon((player.currentWeapon + 1) % player.weapons.length);
+      cycleWeapon(1);
       return;
     }
     if (tKey === "H") {

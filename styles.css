@@ -183,3 +183,13 @@ body {background:#10151b;align-content:center}
  #worlds {grid-template-columns:repeat(4,1fr)}
  #worlds canvas {width:100%;height:auto}
 }
+#kit {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+#kit button {font-size:14px;padding:9px 3px;overflow-wrap:anywhere}
+#kitHelp {margin:8px 0 12px;color:#ffcb92;font-size:14px}
+#slots canvas {max-height:95px;object-fit:contain}
+@media(max-width:680px){
+ #kit {grid-template-columns:repeat(2,minmax(0,1fr))}
+ #kit button {font-size:12px;padding:5px}
+ #kitHelp {font-size:12px}
+ .armory footer {position:sticky;bottom:0;background:#101821;padding:5px}
+}

@@ -3,7 +3,7 @@ const spawnPoint={x:player.x,y:player.y};
 player.x=player.y=0;
 const hint=document.querySelector('.hint');
 const combatHint=hint.textContent;
-hint.textContent='WASD bewegen · Klick für Mausblick · F benutzen · 1–9 Waffen · V Skin · M Maps · Esc Waffenmenü';
+hint.textContent='WASD bewegen · Klick für Mausblick · F benutzen · 1–5 Platz · V Skin · M Maps · Esc Waffenmenü';
 const useButton=document.querySelector('[data-key="Fire"]');
 useButton.textContent='Aktion';
 const lobby=new THREE.Scene();
@@ -60,7 +60,7 @@ const stations=cards.map((card,i)=>{
     const z=(i-7)*112;
     block(-86,58,z,5,110,106,0x111d2b);
     const strip=block(-81,33,z,10,2,103,cyan,true);
-    sign((i+1)+'  '+player.weapons[i].name.toUpperCase(),-81,99,z,Math.PI/2,104,18,'#c4fffa');
+    sign(player.weapons[i].name.toUpperCase(),-81,99,z,Math.PI/2,104,18,'#c4fffa');
     const mount=card.model.clone();
     const stand=new THREE.Group();
     stand.add(mount);stand.rotation.y=Math.PI/2;
@@ -71,7 +71,7 @@ const stations=cards.map((card,i)=>{
   block(x,58,s*175,109,110,6,0x111d2b);
   block(x,16,s*167,104,32,22,0x344350,false,brushed);
   const strip=block(x,33,s*163,104,2,12,cyan,true);
-  sign((i+1)+'  '+player.weapons[i].name.toUpperCase(),x,99,s*170,angle,106,18,'#c4fffa');
+  sign(player.weapons[i].name.toUpperCase(),x,99,s*170,angle,106,18,'#c4fffa');
   const mount=new THREE.Group();
   mount.add(card.model.clone());
   mount.scale.setScalar(74);mount.rotation.y=angle;
@@ -92,7 +92,11 @@ function interact(){
   const target=nearby();
   if(target==='gate'){
     openMaps();
-  }else if(target>=0) switchWeapon(target);
+  }else if(target>=0){
+    const slot=loadout.indexOf(target);
+    if(slot>=0) selectSlot(slot);
+    else {activeSlot=loadout.indexOf(player.currentWeapon);equip(target);}
+  }
 }
 window.addEventListener('keydown',e=>{
   if(e.code==='KeyF' && !e.repeat) interact();
@@ -107,14 +111,14 @@ function renderLobby(){
   const target=nearby();
   const action=touchMode?'Aktion':'F';
   const text=target==='gate'?action+'  ·  Map wählen':target>=0?
-    action+'  ·  '+player.weapons[target].name+' ausrüsten':'M  ·  Maps   /   oder zum Tor laufen';
+    action+'  ·  '+player.weapons[target].name+(loadout.includes(target)?' wählen':' auf Platz '+(loadout.indexOf(player.currentWeapon)+1)):'M  ·  Maps   /   oder zum Tor laufen';
   ctx.save();
   ctx.fillStyle='#08111ee6';ctx.fillRect(317,516,466,63);
   ctx.textAlign='center';ctx.font='bold 21px Segoe UI';ctx.fillStyle='#ffbc64';ctx.fillText(text,550,543);
   ctx.font='16px Segoe UI';ctx.fillStyle='white';
-  ctx.fillText('Ausgerüstet   /   '+player.weapons[player.currentWeapon].name+'   ·   '+finishes[finishIndex].name,550,566);
+  ctx.fillText('Platz '+(loadout.indexOf(player.currentWeapon)+1)+'   /   '+player.weapons[player.currentWeapon].name+'   ·   Esc Waffenmenü',550,566);
   ctx.fillRect(548,308,4,4);ctx.restore();
-  stats.textContent='Lobby  /  Waffen links, rechts und hinten';
+  stats.textContent=loadout.map((id,i)=>(i+1)+' '+player.weapons[id].name).join(' · ');
 }
 function enterMatch(){
     inLobby=false;

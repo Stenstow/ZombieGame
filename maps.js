@@ -67,7 +67,7 @@ function drawLandmark(b,top,theme){
 const neon=batch(400,new THREE.MeshBasicMaterial({fog:false}));
 function openMaps(){
   if(!inLobby || mapsDialog.open) return;
-  if(!menu.hidden){switchWeapon(selected);menu.hidden=true;}
+  if(!menu.hidden){menu.hidden=true;}
   playing=false;
   for(const k in keys) keys[k]=false;
   if(document.pointerLockElement)document.exitPointerLock();

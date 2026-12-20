@@ -137,7 +137,7 @@ function drawGun(){
   ctx.fillStyle='#101722d8';
   ctx.fillRect(850,540,234,24);
   ctx.fillStyle='#fff';
-  ctx.fillText('V  ·  '+finishes[finishIndex].name+'    /    '+(player.currentWeapon+1)+' von '+player.weapons.length,1073,557);
+  ctx.fillText('V  ·  '+finishes[finishIndex].name+'    /    '+(loadout.indexOf(player.currentWeapon)+1)+' von '+loadout.length,1073,557);
   ctx.translate(550,310);
   if (scoped()) {
     ctx.beginPath();
@@ -216,8 +216,7 @@ canvas.oncontextmenu=e=>e.preventDefault();
 canvas.onwheel=e=>{
   if(!playing || gameOver || !e.deltaY) return;
   e.preventDefault();
-  const count=player.weapons.length;
-  switchWeapon((player.currentWeapon+Math.sign(e.deltaY)+count)%count);
+  cycleWeapon(Math.sign(e.deltaY));
 };
 document.onpointerlockchange=()=>{if(!document.pointerLockElement) pause();};
 window.onblur=pause;
