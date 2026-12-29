@@ -14,6 +14,23 @@ scene.add(fireLight);
 function renderFire(){
   let count=0;
   for(const b of bullets){
+    if(b.fiery){
+      const age=projectileLife-b.life;
+      for(let i=0;i<8 && count<plume.length;i++){
+        const delay=i*.004;
+        if(age-delay<.012) break;
+        const t=i/8, puff=plume[count++];
+        const size=(15-10*t)*(1+.12*Math.sin(age*65+i));
+        puff.visible=true;
+        puff.position.set(b.x-delay*b.vx,
+          b.height-delay*b.rise+t*t*(7+3*Math.sin(age*44+i)),
+          b.y-delay*b.vy);
+        puff.scale.set(size,size*(1+.6*t),1);
+        puff.material.opacity=.96-.78*t;
+        puff.material.color.setRGB(1,1-.82*t,1-.96*t);
+      }
+      continue;
+    }
     if(b.type!=='flame') continue;
     // Trail follows each shot, including after turning away.
     for(let i=0;i<5 && count<plume.length;i++){
@@ -35,4 +52,5 @@ function renderFire(){
   for(let i=count;i<plume.length;i++) plume[i].visible=false;
   fireLight.position.set(player.x+player.dirX*45,player.height,player.y+player.dirY*45);
   fireLight.intensity=player.currentWeapon===2 && player.shotAge<.09 ? 11500+2000*Math.sin(timeNow*.04) : 0;
+  if(player.weapons[player.currentWeapon].fiery) fireLight.intensity=150000*muzzleFlash;
 }

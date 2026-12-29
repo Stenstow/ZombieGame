@@ -189,9 +189,10 @@ function renderWeapon(){
   }
   if(id===6 && age<.12) weapons3D[id].rotary.rotation.z=timeNow*.023;
   if(id===8){flash.material.color.setHex(0x72ecff);light.color.setHex(0x38ddff);}
-  if(id===9){flash.material.color.setHex(0xe497ff);light.color.setHex(0xb144ff);}
+  if(id===9){flash.material.color.setHex(0xffcf52);light.color.setHex(0xff6014);}
   flash.visible=id!==7 && muzzleFlash>0;
   if(id===2) flash.scale.set(.03,.03,.09);
+  else if(id===9) flash.scale.set(.08,.08,.12+2*muzzleFlash);
   else flash.scale.set(.065,.065,.13);
   flash.rotation.z=age*80;
   light.intensity=flash.visible ? .72 : 0;

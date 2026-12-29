@@ -30,56 +30,60 @@ function sign(label,x,h,z,angle,width,height,color){
   const plane=new THREE.Mesh(new THREE.PlaneGeometry(width,height),new THREE.MeshBasicMaterial({map}));
   plane.position.set(x,h,z);plane.rotation.y=angle;lobby.add(plane);
 }
-const deck=asphalt.clone();deck.repeat.set(4,3);
-block(165,-2,0,510,4,360,0x535f72,false,deck);
-block(165,154,0,510,8,360,0x273444);
-for(const x of [-92,422])block(x,75,0,5,150,360,0x3f5063,false,brushed);
+const hall={back:-140,front:660,side:280,height:195};
+const lengthX=hall.front-hall.back, midX=(hall.front+hall.back)/2;
+const gateX=hall.front-8;
+const deck=asphalt.clone();deck.repeat.set(6,5);
+block(midX,-2,0,lengthX,4,2*hall.side,0x535f72,false,deck);
+block(midX,hall.height+4,0,lengthX,8,2*hall.side,0x273444);
+for(const x of [hall.back-2,hall.front+2])
+  block(x,hall.height/2,0,5,hall.height,2*hall.side,0x3f5063,false,brushed);
+for(let x=hall.back+10;x<hall.front;x+=130)
+  block(x,hall.height-5,0,10,10,2*hall.side,0x1c2635);
 for(const s of [-1,1]){
-  block(165,75,s*182,510,150,5,0x344355,false,brushed);
-  block(165,6,s*178,510,3,2,cyan,true);
-  block(165,.2,s*52,508,.4,2,amber,true);
-  block(165,144,s*83,506,3,6,0xb9f9ff,true);
-  for(let x=-80;x<=420;x+=125){
-    block(x,74,s*174,9,148,12,0x1b2430);
-    block(x,145,0,10,10,360,0x1c2635);
-  }
-  block(412,49,s*55,10,98,6,amber,true);
-  for(let i=0;i<6;i++)block(418,45,s*(76+17*i),3,89,7,0x203141);
+  block(midX,hall.height/2,s*(hall.side+2),lengthX,hall.height,5,0x344355,false,brushed);
+  block(midX,6,s*(hall.side-2),lengthX,3,2,cyan,true);
+  block(midX,.2,s*68,lengthX-2,.4,2,amber,true);
+  for(const z of [90,220])block(midX,hall.height-12,s*z,lengthX-4,3,6,0xb9f9ff,true);
+  for(let x=hall.back+10;x<hall.front;x+=130)
+    block(x,hall.height/2,s*(hall.side-6),9,hall.height,12,0x1b2430);
+  block(gateX,49,s*55,10,98,6,amber,true);
+  for(let z=76;z<hall.side;z+=17)block(hall.front-2,45,s*z,3,89,7,0x203141);
 }
-block(416,48,0,6,96,104,0x121c27);
-for(let i=0;i<10;i++)block(412,5+9*i,0,2,7,100,0x394c5a,false,brushed);
-block(412,98,0,10,5,116,amber,true);
-sign('ZOMBIE SIEGE',408,123,0,-Math.PI/2,226,37,'#ffb45e');
-sign('MAP WÄHLEN',408,53,0,-Math.PI/2,102,22,'#ffbc64');
-sign('WAFFENKAMMER',-87,130,0,Math.PI/2,214,26,'#61ffe3');
-for(let x=48;x<400;x+=70)for(const s of [-1,1])
+block(gateX+4,48,0,6,96,104,0x121c27);
+for(let i=0;i<10;i++)block(gateX,5+9*i,0,2,7,100,0x394c5a,false,brushed);
+block(gateX,98,0,10,5,116,amber,true);
+sign('ZOMBIE SIEGE',gateX-4,141,0,-Math.PI/2,300,48,'#ffb45e');
+sign('MAP WÄHLEN',gateX-4,53,0,-Math.PI/2,102,22,'#ffbc64');
+sign('WAFFENKAMMER',hall.back+3,145,0,Math.PI/2,280,34,'#61ffe3');
+for(let x=48;x<gateX-20;x+=70)for(const s of [-1,1])
   block(x,.35,s*10,26,.4,4,amber,true).rotation.y=s*.5;
 
 const stations=cards.map((card,i)=>{
   if(i>=6){
-    const z=(i-7.5)*84;
-    block(-86,58,z,5,110,81,0x111d2b);
-    const strip=block(-81,33,z,10,2,79,cyan,true);
-    sign(player.weapons[i].name.toUpperCase(),-81,99,z,Math.PI/2,80,16,'#c4fffa');
+    const z=(i-7.5)*hall.side/2;
+    block(hall.back+4,58,z,5,110,126,0x111d2b);
+    const strip=block(hall.back+9,33,z,10,2,124,cyan,true);
+    sign(player.weapons[i].name.toUpperCase(),hall.back+9,99,z,Math.PI/2,120,20,'#c4fffa');
     const mount=card.model.clone();
     const stand=new THREE.Group();
     stand.add(mount);stand.rotation.y=Math.PI/2;
-    stand.scale.setScalar(55);stand.position.set(-79,62,z);lobby.add(stand);
-    return {x:-80,z,strip};
+    stand.scale.setScalar(76);stand.position.set(hall.back+11,62,z);lobby.add(stand);
+    return {x:hall.back+10,z,strip};
   }
-  const s=i<3?-1:1,x=105+125*(i%3),angle=s<0?0:Math.PI;
-  block(x,58,s*175,109,110,6,0x111d2b);
-  block(x,16,s*167,104,32,22,0x344350,false,brushed);
-  const strip=block(x,33,s*163,104,2,12,cyan,true);
-  sign(player.weapons[i].name.toUpperCase(),x,99,s*170,angle,106,18,'#c4fffa');
+  const s=i<3?-1:1,x=midX+210*((i%3)-1),angle=s<0?0:Math.PI;
+  block(x,58,s*(hall.side-5),109,110,6,0x111d2b);
+  block(x,16,s*(hall.side-13),104,32,22,0x344350,false,brushed);
+  const strip=block(x,33,s*(hall.side-17),104,2,12,cyan,true);
+  sign(player.weapons[i].name.toUpperCase(),x,99,s*(hall.side-10),angle,106,18,'#c4fffa');
   const mount=new THREE.Group();
   mount.add(card.model.clone());
   mount.scale.setScalar(74);mount.rotation.y=angle;
-  mount.position.set(x,62,s*161);lobby.add(mount);
-  return {x,z:s*160,strip};
+  mount.position.set(x,62,s*(hall.side-19));lobby.add(mount);
+  return {x,z:s*(hall.side-20),strip};
 });
 function nearby(){
-  if(player.x>325 && Math.abs(player.y)<62) return 'gate';
+  if(player.x>gateX-87 && Math.abs(player.y)<62) return 'gate';
   let index=-1, best=78;
   stations.forEach((p,i)=>{
     const distance=Math.hypot(p.x-player.x,p.z-player.y);

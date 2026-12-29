@@ -18,7 +18,7 @@ const keys = { W:false, A:false, S:false, D:false,
   H: false,
 };
 
-const flameLife = .54;
+const flameLife = .54, projectileLife = .95;
 const player = {
   x: 2250,
   y: 2010,
@@ -48,7 +48,7 @@ const player = {
     { name: "Minigun", ammo: 160, magSize: 160, reserveAmmo: 640, maxReserve: 1280, reloadTime: 3, fireCooldown: .032, speed: 1050, spread: .17, pellets: 1, damage: .65, r: 4, type: "bullet", color: "#ffb448" },
     { name: "Armbrust", ammo: 4, magSize: 4, reserveAmmo: 48, maxReserve: 96, reloadTime: 1.6, fireCooldown: .65, speed: 1030, spread: .008, pellets: 1, damage: 6, r: 5, type: "bolt", color: "#8bff94" },
     { name: "Plasmagewehr", ammo: 24, magSize: 24, reserveAmmo: 192, maxReserve: 384, reloadTime: 1.9, fireCooldown: .25, speed: 880, spread: .13, pellets: 3, damage: 1.45, r: 7, type: "plasma", color: "#72ecff" },
-    { name: "Impulsgewehr", unlimited: true, ammo: Infinity, magSize: Infinity, reserveAmmo: Infinity, maxReserve: Infinity, reloadTime: 1, fireCooldown: .095, speed: 1800, spread: .012, pellets: 1, damage: 5, r: 5, type: "bolt", color: "#e497ff" }
+    { name: "Impulsgewehr", unlimited: true, ammo: Infinity, magSize: Infinity, reserveAmmo: Infinity, maxReserve: Infinity, reloadTime: 1, fireCooldown: .095, speed: 1800, spread: .012, pellets: 1, damage: 5, r: 5, type: "bolt", fiery: true, color: "#ffce58" }
   ]
 };
 
@@ -408,9 +408,10 @@ function fire() {
       y: player.y,
       fast: varSpeed > 1200, vx: sx * varSpeed,
       vy: sy * varSpeed,
-      life: w.type === "flame" ? flameLife : 0.95,
+      life: w.type === "flame" ? flameLife : projectileLife,
       r: w.type === "flame" ? (8 + Math.random() * 6) : w.r,
       hit: w.type === "bolt" ? new Set() : null,
+      fiery: w.fiery,
       damage: w.damage,
       type: w.type,
       color: w.color
@@ -510,8 +511,8 @@ function updatePlayer(dt) {
     const ny = player.y + my * speed * dt;
     const oldX = player.x, oldY = player.y;
     if(inLobby){
-      player.x=clamp(nx,-55,396);
-      player.y=clamp(ny,-146,146);
+      player.x=clamp(nx,hall.back+35,hall.front-32);
+      player.y=clamp(ny,34-hall.side,hall.side-34);
     }else obstaclePush(player, nx, ny, player.r);
     if (sliding && Math.hypot(player.x-oldX, player.y-oldY) < speed*dt*0.25) player.slide = 0;
   }
