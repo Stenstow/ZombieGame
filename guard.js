@@ -2,6 +2,7 @@
 const guards=[[85,61,0x55ffff],[85,-61,0xffbe55],[-84,0,0xad96ff]].map(
   ([forward,side,color],i)=>({forward,side,color,x:0,y:0,angle:0,active:false,
     cooldown:0,target:null,phase:i*2.1,...makeDrone(color)}));
+const guardInterval=.19;
 let walls=[];
 function buildSightWalls(){
   walls=buildings.map(b=>new THREE.Box3(
@@ -55,11 +56,11 @@ function updateEscort(guard,dt){
     return;
   }
   guard.angle=Math.atan2(target.y-guard.y,target.x-guard.x);
-  guard.cooldown=.23;
+  guard.cooldown=Math.max(0,guard.cooldown+guardInterval);
   // Use normal bullet collisions so walls, damage, points and drops stay consistent.
   bullets.push({x:guard.x,y:guard.y,height:46,rise:0,
     vx:1120*Math.cos(guard.angle),vy:1120*Math.sin(guard.angle),
-    fast:true,life:.59,r:4,damage:1,type:'guard',color:guard.color});
+    fast:true,life:.59,r:4,damage:1.25,type:'guard',color:guard.color});
 }
 function makeDrone(color){
   const drone=new THREE.Group();
@@ -95,7 +96,7 @@ function drawEscort(guard){
   drone.visible=guard.active && Math.hypot(dx,dy)>42 &&
     Math.abs(dx*player.dirY-dy*player.dirX)>21;
   for(const rotor of rotors) rotor.rotation.y=timeNow*.041;
-  nozzle.scale.y=guard.target && guard.cooldown>.17?5:2;
+  nozzle.scale.y=guard.target && guard.cooldown>guardInterval-.06?5:2;
 }
 function guardStatus(){
   ctx.save();

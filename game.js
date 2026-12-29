@@ -66,7 +66,7 @@ let muzzleFlash = 0;
 let wave = 1;
 let waveDelay = 1.2;
 let timeNow = 0;
-const FINAL_WAVE = 50;
+const FINAL_WAVE = 100;
 let victory = false;
 let waveBanner = 0;
 let waveTarget = 0;
@@ -884,10 +884,10 @@ function drawGameOver() {
   ctx.fillStyle = "#ffffff";
   ctx.font = "700 54px Segoe UI";
   ctx.textAlign = "center";
-  const gameOverText = victory ? "SIEG · 50 WELLEN GESCHAFFT!" : "DU BIST GEFALLEN";
+  const gameOverText = victory ? `SIEG · ${FINAL_WAVE} WELLEN GESCHAFFT!` : "DU BIST GEFALLEN";
   ctx.fillText(gameOverText, canvas.width / 2, canvas.height / 2 - 18);
   ctx.font = "600 24px Segoe UI";
-  ctx.fillText(`Welle ${wave}/50  ·  ${player.score} Punkte${touchMode ? "" : "  ·  N für Neustart"}`, canvas.width / 2, canvas.height / 2 + 22);
+  ctx.fillText(`Welle ${wave}/${FINAL_WAVE}  ·  ${player.score} Punkte${touchMode ? "" : "  ·  N für Neustart"}`, canvas.width / 2, canvas.height / 2 + 22);
   ctx.textAlign = "left";
 
   document.body.classList.add("finished");
@@ -897,7 +897,7 @@ function updateStats() {
   const alive = zombies.filter((z) => z.alive).length;
   const remaining = Math.max(waveTarget - waveSpawned, 0) + alive;
   const bossAlive = zombies.some((z) => z.alive && z.type === "boss") ? " | Boss: Ja" : "";
-  stats.textContent = activeMap.name+" | "+`Leben: ${Math.round(player.health)} | Welle: ${wave}/50 | Zombies: ${alive}/${remaining}${bossAlive} | Score: ${player.score}`;
+  stats.textContent = activeMap.name+" | "+`Leben: ${Math.round(player.health)} | Welle: ${wave}/${FINAL_WAVE} | Zombies: ${alive}/${remaining}${bossAlive} | Score: ${player.score}`;
 }
 
 function spawnPatrol(){
@@ -944,7 +944,7 @@ function loop(ts) {
     ctx.fillStyle=wave%5===0?'#ffad57':'#fff';
     ctx.textAlign='center';ctx.font='bold 23px Segoe UI';
     const title=wave===FINAL_WAVE?'FINALE · 3 BOSSE':wave%5===0?'BOSSWELLE':'WELLE';
-    ctx.fillText(title+'   '+wave+' / 50',550,47);
+    ctx.fillText(title+'   '+wave+' / '+FINAL_WAVE,550,47);
     ctx.restore();
   }
   if (gameOver) drawGameOver();

@@ -1,4 +1,4 @@
-﻿:root {
+:root {
   color-scheme: dark;
 }
 
@@ -100,15 +100,18 @@ body {background:#10151b;align-content:center}
 #worlds button {min-width:0;text-align:left}
 #worlds canvas {aspect-ratio:3/1}
 #worlds small {display:block}
+@media(min-width:700px){
+ #worlds {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 .armory footer {flex-wrap:wrap}
 @media(max-width:540px){
  #maps .armory {padding:9px}
  #worlds {gap:5px}
- #worlds .slotline {font-size:13px;gap:3px}
+ #worlds .slotline {font-size:13px;gap:3px;flex-wrap:wrap}
  #maps h1 {font-size:21px}
 }
-@media(max-height:510px) and (orientation:landscape){
- #worlds {grid-template-columns:repeat(4,1fr)}
+@media(max-height:510px) and (min-width:900px) and (orientation:landscape){
+ #worlds {grid-template-columns:repeat(5,minmax(0,1fr))}
  #worlds canvas {width:100%;height:auto}
 }
 #kit {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}

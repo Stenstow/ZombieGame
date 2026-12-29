@@ -4,7 +4,8 @@ const themes=[
   {name:'Altstadt',kind:'city',sky:0xffc6a0,sun:0xffdfaf,floor:0x606575,colors:[0x986f5e,0x697889,0xab886c],desc:'Innenhöfe und lange Straßen'},
   {name:'Frostbasis',kind:'ice',sky:0xbcdffb,sun:0xe7f5ff,floor:0xe9f8ff,colors:[0x456a87,0x75a0b9,0x305270],desc:'Schnee und versetzte Hangars'},
   {name:'Rote Schlucht',kind:'rock',sky:0xffdb91,sun:0xffca89,floor:0xffce89,colors:[0xb35630,0xc47848,0x973e2c],desc:'Sandstein und enge Pässe'},
-  {name:'Neonhafen',kind:'port',sky:0x302455,sun:0xd7caff,floor:0x34344d,colors:[0x284976,0x683263,0x225767],desc:'Container und leuchtende Gassen'}
+  {name:'Neonhafen',kind:'port',sky:0x302455,sun:0xd7caff,floor:0x34344d,colors:[0x284976,0x683263,0x225767],desc:'Container und leuchtende Gassen'},
+  {name:'Sonnentempel',kind:'temple',sky:0xffdfae,sun:0xffeda9,floor:0xb99768,colors:[0x986640,0xc98a4e,0x846045],desc:'Stufenpyramiden und offener Innenhof'}
 ];
 let activeMap;
 function layout(kind){
@@ -26,6 +27,18 @@ function layout(kind){
       place(x,y,200+70*(r%3),460,c+r);
       place(x+315,y+320,170,157,r+1);
     }
+  }else if(kind==='temple'){
+    // Four paired sanctuaries around a central courtyard.
+    for(const sx of [-1,1])for(const sy of [-1,1]){
+      const shrine=(dx,dy,w,h,t)=>place(2600+sx*dx-w/2,1600+sy*dy-h/2,w,h,t);
+      shrine(1020,820,540,540,2);
+      shrine(2020,1090,420,420,1);
+      shrine(420,1110,230,550,0);
+      shrine(2050,350,600,220,0);
+      shrine(1260,200,180,180,1);
+      shrine(680,460,140,140,0);
+      shrine(1600,820,140,140,0);
+    }
   }else{
     for(let r=0;r<7;r++)for(let c=0;c<8;c++){
       const x=80+c*638,y=80+r*440;
@@ -37,6 +50,20 @@ function layout(kind){
 function drawLandmark(b,top,theme){
   const {x,y,w,h,tone}=b,X=x+w/2,Z=y+h/2;
   const color=theme.colors[tone];
+  if(theme.kind==='temple'){
+    const tiers=w>=400 && h>=400?6:3;
+    for(let i=0;i<tiers;i++){
+      const scale=1-.55*i/tiers, level=top*(i+1)/tiers;
+      box(city,X,level-top/(2*tiers),Z,w*scale,top/tiers,h*scale,color);
+      box(city,X,level-4,Z,w*scale+3,8,h*scale+3,0xf1ca79);
+    }
+    for(const side of [-1,1]){
+      box(city,X,top/tiers/2,Z+side*h/2,64,top/tiers,4,0x332726);
+      box(neon,X,top/tiers-8,Z+side*(h/2+3),72,6,3,0x62ffcd);
+    }
+    box(neon,X,top+3,Z,w*.38,6,h*.38,0xffbf38);
+    return;
+  }
   if(theme.kind==='rock'){
     for(let i=0;i<8;i++){
       const inset=[0,5,2,8,3,11,14,22][i];
@@ -115,6 +142,6 @@ document.getElementById('back').onclick=dismissMaps;
 window.addEventListener('keydown',e=>{
   if(mapsDialog.open){
     e.stopImmediatePropagation();
-    if(!e.repeat && /^[1-4]$/.test(e.key))launchMap(Number(e.key)-1);
+    if(!e.repeat && /^[1-5]$/.test(e.key))launchMap(Number(e.key)-1);
   }else if(inLobby && e.code==='KeyM' && !e.repeat)openMaps();
 },true);
