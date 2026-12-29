@@ -57,14 +57,14 @@ for(let x=48;x<400;x+=70)for(const s of [-1,1])
 
 const stations=cards.map((card,i)=>{
   if(i>=6){
-    const z=(i-7)*112;
-    block(-86,58,z,5,110,106,0x111d2b);
-    const strip=block(-81,33,z,10,2,103,cyan,true);
-    sign(player.weapons[i].name.toUpperCase(),-81,99,z,Math.PI/2,104,18,'#c4fffa');
+    const z=(i-7.5)*84;
+    block(-86,58,z,5,110,81,0x111d2b);
+    const strip=block(-81,33,z,10,2,79,cyan,true);
+    sign(player.weapons[i].name.toUpperCase(),-81,99,z,Math.PI/2,80,16,'#c4fffa');
     const mount=card.model.clone();
     const stand=new THREE.Group();
     stand.add(mount);stand.rotation.y=Math.PI/2;
-    stand.scale.setScalar(70);stand.position.set(-79,62,z);lobby.add(stand);
+    stand.scale.setScalar(55);stand.position.set(-79,62,z);lobby.add(stand);
     return {x:-80,z,strip};
   }
   const s=i<3?-1:1,x=105+125*(i%3),angle=s<0?0:Math.PI;

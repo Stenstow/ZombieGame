@@ -37,7 +37,7 @@ const player = {
   fireCooldown: 0,
   reloadTime: 0,
   shotAge: 1, equip: 0, stride: 0, gait: 0, lean: 0, stance: 52,
-  currentWeapon: 0,
+  currentWeapon: 9,
   weapons: [
     { name: "Gewehr", ammo: 30, magSize: 30, reserveAmmo: Infinity, maxReserve: Infinity, reloadTime: 1.5, fireCooldown: 0.1, speed: 860, spread: 0.08, pellets: 1, damage: 0.5, r: 4, type: "bullet", color: "#ffef9d" },
     { name: "Schrotflinte", ammo: 8, magSize: 8, reserveAmmo: 64, maxReserve: 128, reloadTime: 1.5, fireCooldown: 0.8, speed: 700, spread: 0.35, pellets: 10, damage: 1, r: 3, type: "bullet", color: "#f3c153" },
@@ -47,7 +47,8 @@ const player = {
     { name: "Revolver", ammo: 6, magSize: 6, reserveAmmo: 90, maxReserve: 180, reloadTime: 1.7, fireCooldown: .39, speed: 1100, spread: .025, pellets: 1, damage: 2.5, r: 5, type: "bullet", color: "#ffc66a" },
     { name: "Minigun", ammo: 160, magSize: 160, reserveAmmo: 640, maxReserve: 1280, reloadTime: 3, fireCooldown: .032, speed: 1050, spread: .17, pellets: 1, damage: .65, r: 4, type: "bullet", color: "#ffb448" },
     { name: "Armbrust", ammo: 4, magSize: 4, reserveAmmo: 48, maxReserve: 96, reloadTime: 1.6, fireCooldown: .65, speed: 1030, spread: .008, pellets: 1, damage: 6, r: 5, type: "bolt", color: "#8bff94" },
-    { name: "Plasmagewehr", ammo: 24, magSize: 24, reserveAmmo: 192, maxReserve: 384, reloadTime: 1.9, fireCooldown: .25, speed: 880, spread: .13, pellets: 3, damage: 1.45, r: 7, type: "plasma", color: "#72ecff" }
+    { name: "Plasmagewehr", ammo: 24, magSize: 24, reserveAmmo: 192, maxReserve: 384, reloadTime: 1.9, fireCooldown: .25, speed: 880, spread: .13, pellets: 3, damage: 1.45, r: 7, type: "plasma", color: "#72ecff" },
+    { name: "Impulsgewehr", unlimited: true, ammo: Infinity, magSize: Infinity, reserveAmmo: Infinity, maxReserve: Infinity, reloadTime: 1, fireCooldown: .095, speed: 1800, spread: .012, pellets: 1, damage: 5, r: 5, type: "bolt", color: "#e497ff" }
   ]
 };
 
@@ -343,7 +344,7 @@ function maybeStartNextWave(dt) {
   }
 }
 
-const loadout=[0,1,2,3,4];
+const loadout=[9,1,2,3,4];
 function cycleWeapon(direction){
   const slot=loadout.indexOf(player.currentWeapon);
   switchWeapon(loadout[(slot+direction+loadout.length)%loadout.length]);

@@ -2,7 +2,7 @@ const menu=document.getElementById('menu');
 const startButton=document.getElementById('start');
 const skinButton=document.getElementById('skin');
 const pauseTouch=document.getElementById('pauseTouch');
-const roles=['Allrounder','Nahkampf','Feuerstrahl','Zielfernrohr','Schnellfeuer','Hoher Schaden','Dauerfeuer','Bis zu 3 Treffer','Dreifachschuss'];
+const roles=['Allrounder','Nahkampf','Feuerstrahl','Zielfernrohr','Schnellfeuer','Hoher Schaden','Dauerfeuer','Bis zu 3 Treffer','Dreifachschuss','Dauerfeuer · bis zu 3 Treffer'];
 let activeSlot=0, touchMode=false;
 
 // Keep display models separate from live recoil and reload poses.

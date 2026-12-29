@@ -25,7 +25,7 @@ function scoped(){return player.currentWeapon===3 && player.zoom>.82;}
 function makeWeapon(id){
   const root=new THREE.Group();
   hands.add(root);
-  const accent=[0x298879,0x984724,0xe57b21,0x628656,0x159ab6,0xb78c46,0xe5aa38,0x83c865,0x3aeaff][id];
+  const accent=[0x298879,0x984724,0xe57b21,0x628656,0x159ab6,0xb78c46,0xe5aa38,0x83c865,0x3aeaff,0xd476ff][id];
   function part(parent,x,y,z,w,h,d,color,round=false){
     const geometry=round ? new THREE.CylinderGeometry(.5,.5,1,16).rotateX(Math.PI/2) : cube;
     const mesh=new THREE.Mesh(geometry,new THREE.MeshPhongMaterial({color,map:brushed,shininess:38,specular:0x555963}));
@@ -141,6 +141,14 @@ function makeWeapon(id){
     }
     for(let i=0;i<5;i++)part(root,0,0,-.52-.05*i,.121,.121,.021,accent,true);
   }
+  if(id===9){
+    for(const side of [-1,1]){
+      part(root,.078*side,.016,-.32,.036,.076,.84,charcoal);
+      part(root,.078*side,.057,-.32,.024,.009,.78,accent).material.emissive.setHex(0x8122cc);
+    }
+    part(root,0,0,-.61,.072,.072,.23,0xeacaff,true).material.emissive.setHex(0xb144ff);
+    for(let i=0;i<4;i++) part(root,0,0,-.52-i*.06,.115,.115,.018,steel,true);
+  }
   const bolt=part(root,-.075,.036,-.12,.042,.03,.083,charcoal);
   const flash=new THREE.Mesh(new THREE.OctahedronGeometry(1),new THREE.MeshBasicMaterial({color:0xffc14a}));
   root.add(flash);
@@ -156,7 +164,7 @@ function renderWeapon(){
   weapons3D.forEach((model,i)=>model.root.visible=i===id && !scoped());
   const {root,grip,ammo,bolt,flash,light}=weapons3D[id];
   const age=player.shotAge;
-  const kick=[1,2.1,.32,2.45,.62,1.8,.47,.9,1.1][id]*Math.exp(-age*(id===1?10:21));
+  const kick=[1,2.1,.32,2.45,.62,1.8,.47,.9,1.1,.64][id]*Math.exp(-age*(id===1?10:21));
   const progress=1-player.reloadTime/player.weapons[id].reloadTime;
   const tilt=Math.sin(Math.PI*progress);
   const swap=(player.equip/.25)**2;
@@ -181,6 +189,7 @@ function renderWeapon(){
   }
   if(id===6 && age<.12) weapons3D[id].rotary.rotation.z=timeNow*.023;
   if(id===8){flash.material.color.setHex(0x72ecff);light.color.setHex(0x38ddff);}
+  if(id===9){flash.material.color.setHex(0xe497ff);light.color.setHex(0xb144ff);}
   flash.visible=id!==7 && muzzleFlash>0;
   if(id===2) flash.scale.set(.03,.03,.09);
   else flash.scale.set(.065,.065,.13);
